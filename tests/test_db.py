@@ -342,6 +342,33 @@ async def test_older_flight_numbers_are_canonicalised_and_rekeyed(me: str) -> No
     assert await numbers() == ["BA 168", "G0324", "VN 050"]
 
 
+async def test_le_shuttle_ferries_become_trains_unless_owner_set(me: str) -> None:
+    shuttle = res(Kind.FERRY, "2026-11-12T11:22", "2026-11-12T12:57", "Calais", "S1").model_copy(
+        update={"provider": "LeShuttle", "title": "LeShuttle"}
+    )
+    chosen = res(Kind.FERRY, "2026-11-13T11:22", "2026-11-13T12:57", "Calais", "S2").model_copy(
+        update={"provider": "Eurotunnel LeShuttle"}
+    )
+    ferry = res(Kind.FERRY, "2026-11-14T11:00", "2026-11-14T12:30", "Calais", "P3").model_copy(
+        update={"provider": "P&O Ferries"}
+    )
+    trip_ids = (await db.file_reservations(me, "i1", [shuttle, chosen, ferry])).trip_ids
+    async with db.connection() as conn:
+        await conn.execute("UPDATE reservation SET edited_fields = '{kind}' WHERE id = %s", (chosen.id,))
+        await conn.commit()
+
+    async def kinds() -> dict[str, Kind]:
+        trips = [await db.get_trip(me, t) for t in trip_ids]
+        return {r.confirmation_code or "": r.kind for t in trips if t for r in t.reservations}
+
+    await db.rail_shuttles()
+    assert await kinds() == {"S1": Kind.RAIL, "S2": Kind.FERRY, "P3": Kind.FERRY}
+    # A new email about the crossing finds the row it was refiled in.
+    again = shuttle.model_copy(update={"kind": Kind.RAIL, "id": str(uuid.uuid4())})
+    await db.file_reservations(me, "i2", [again])
+    assert len(await kinds()) == 3
+
+
 async def test_older_trips_get_retitled_unless_renamed(me: str) -> None:
     ours = (await db.file_reservations(me, "i1", [outbound(), home()])).trip_ids[0]
     spring = res(Kind.LODGING, "2027-03-01T15:00", "2027-03-05T11:00", "Porto")

@@ -30,6 +30,7 @@ from triptych.models import (
     Extraction,
     ExtractionRun,
     InboxItem,
+    Kind,
     Notification,
     Photo,
     PhotoChoice,
@@ -42,6 +43,7 @@ from triptych.models import (
     Trip,
     TripAccess,
     TripSummary,
+    is_channel_tunnel_shuttle,
 )
 
 _pool: AsyncConnectionPool | None = None
@@ -1367,6 +1369,30 @@ async def canonicalise_flight_numbers() -> None:
                        THEN %s ELSE a.dedupe_key END
                    WHERE a.id = %s""",
                 (number, key, key, r.id),
+            )
+
+
+async def rail_shuttles() -> None:
+    """Make LeShuttle crossings filed as ferries the trains they are (what extraction now does), and
+    re-key their rows like `canonicalise_flight_numbers` does. Leaves rows whose kind their owner set.
+    Not under the User object: it only does what filing would have."""
+    async with connection() as conn, conn.transaction():
+        async with conn.cursor(row_factory=class_row(Reservation)) as cur:
+            await cur.execute(
+                f"""SELECT {RESERVATION_COLUMNS} FROM reservation
+                    WHERE kind = 'ferry' AND NOT 'kind' = ANY(edited_fields)"""
+            )
+            todo = [r for r in await cur.fetchall() if is_channel_tunnel_shuttle(r.provider, r.title)]
+        for r in todo:
+            key = dedupe_key(r.model_copy(update={"kind": Kind.RAIL}))
+            await conn.execute(
+                """UPDATE reservation a SET kind = 'rail',
+                       dedupe_key = CASE WHEN a.edited_fields = '{}' AND NOT EXISTS (
+                           SELECT 1 FROM reservation b
+                           WHERE b.trip_id = a.trip_id AND b.dedupe_key = %s AND b.id <> a.id)
+                       THEN %s ELSE a.dedupe_key END
+                   WHERE a.id = %s""",
+                (key, key, r.id),
             )
 
 

@@ -409,6 +409,47 @@ def test_service_number_reads_the_old_flight_number_key() -> None:
     assert "service_number" in r.model_dump() and "flight_number" not in r.model_dump()
 
 
+@pytest.mark.parametrize(
+    ("provider", "title"),
+    [
+        ("LeShuttle", "LeShuttle"),
+        ("Eurotunnel", "Folkestone → Calais"),
+        (None, "Le Shuttle Folkestone to Calais"),
+    ],
+)
+def test_le_shuttle_is_a_train_with_no_codes(provider: str | None, title: str) -> None:
+    """Eurotunnel's LeShuttle carries cars through the Channel Tunnel: a train, though the model
+    calls it a ferry. Its terminals have no codes, so Calais doesn't become its airport."""
+    x = ExtractedReservation(
+        kind=Kind.FERRY,
+        title=title,
+        provider=provider,
+        confirmation_code="30873236",
+        start_local="2026-12-05T11:22",
+        end_local="2026-12-05T12:57",
+        start_location="Folkestone",
+        end_location="Calais",
+        start_iata="LYX",
+        end_iata="CQF",
+        city="Calais",
+        country_code="FR",
+        start_city="Folkestone",
+        start_country_code="GB",
+    )
+    assert (x.kind, x.start_iata, x.end_iata) == (Kind.RAIL, None, None)
+    r = enrich.normalise(x, reservation_id="r", ingest_id="i")
+    assert r is not None
+    assert (r.kind, r.start_location, r.end_location, r.city) == (Kind.RAIL, "Folkestone", "Calais", "Calais")
+    assert (r.start_tz, r.end_tz) == ("Europe/London", "Europe/Paris")
+
+
+def test_other_ferries_stay_ferries() -> None:
+    x = ExtractedReservation(
+        kind=Kind.FERRY, title="Dover → Calais", provider="P&O Ferries", start_local="2026-12-05T11:00"
+    )
+    assert x.kind is Kind.FERRY
+
+
 def test_ferry_keeps_its_ports_and_takes_city_timezones() -> None:
     """Ports have no IATA codes: one the model gives a ferry (Dublin's airport) is dropped, and the
     ports stay as written instead of becoming 'Dublin (DUB)'."""

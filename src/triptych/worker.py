@@ -69,6 +69,13 @@ async def canonicalise_flight_numbers() -> None:
         log.exception("couldn't canonicalise flight numbers")
 
 
+async def rail_shuttles() -> None:
+    try:
+        await db.rail_shuttles()
+    except Exception:
+        log.exception("couldn't refile LeShuttle crossings as trains")
+
+
 async def fill_countries() -> None:
     try:
         await db.fill_countries()
@@ -109,6 +116,7 @@ async def start_up() -> None:
         await fill_timezones()
         await fill_countries()
         await canonicalise_flight_numbers()
+        await rail_shuttles()
         await retitle_trips()
         await request_photos()
     await delete_expired_links()
