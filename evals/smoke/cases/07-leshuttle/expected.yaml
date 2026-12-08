@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../expected.schema.json
+# An anonymised LeShuttle booking: a car through the Channel Tunnel on Eurotunnel's train, which the
+# model once filed as a ferry. Its terminals have no IATA codes (Calais isn't CQF).
+status: verified
+received_at: '2026-12-02T17:29:35Z'
+input: ../../../../samples/07-leshuttle.eml
+source: email
+tags:
+- email
+- rail
+is_travel_document: true
+reservations:
+- kind: rail
+  start_local: 2026-12-05T11:22
+  end_local: 2026-12-05T12:57
+  city: Calais
+  country_code: FR
+  start_city: Folkestone
+  start_country_code: GB
+  start_timezone: Europe/London
+  end_timezone: Europe/Paris
+  confirmation_code: '41926057'
+  title: LeShuttle Folkestone→Calais
+  provider: LeShuttle
+  start_location: Folkestone
+  end_location: Calais
+  travelers:
+  - Alex Example

@@ -35,10 +35,14 @@ def test_smoke_set_loads_with_its_inputs() -> None:
     cases = load_cases(SMOKE)
     assert [c.id for c in cases] == [
         "01-flight-lisbon", "02-hotel-lisbon", "03-dinner-lisbon", "04-rail-paris", "05-newsletter",
-        "06-rail-change",
+        "06-rail-change", "07-leshuttle",
     ]  # fmt: skip
     assert all(c.input.exists() and c.content_type == "message/rfc822" for c in cases)
-    assert [c.id for c in load_cases(SMOKE, tags=("rail",))] == ["04-rail-paris", "06-rail-change"]
+    assert [c.id for c in load_cases(SMOKE, tags=("rail",))] == [
+        "04-rail-paris",
+        "06-rail-change",
+        "07-leshuttle",
+    ]
 
 
 def test_a_perfect_answer_is_fully_correct() -> None:
@@ -46,6 +50,16 @@ def test_a_perfect_answer_is_fully_correct() -> None:
         s = score.score_case(case.expected, as_extraction(case.expected))
         assert s.fully_correct, case.id
         assert not s.missed and not s.spurious
+
+
+def test_le_shuttle_called_a_ferry_still_scores_as_a_train() -> None:
+    """The model filed LeShuttle as a ferry with Calais's airport; extraction turns that into the train
+    with no codes the label expects."""
+    expected = smoke("07-leshuttle")
+    (r,) = as_extraction(expected).reservations
+    ferry = r.model_dump() | {"kind": "ferry", "start_iata": "LYX", "end_iata": "CQF"}
+    s = score.score_case(expected, Extraction(is_travel_document=True, reservations=[ferry]))
+    assert s.fully_correct
 
 
 def test_expected_round_trips_through_yaml(tmp_path: Path) -> None:
@@ -159,9 +173,9 @@ def test_tally_by_tag() -> None:
     ]
     perfect.append((["rail"], score.score_case(smoke("04-rail-paris"), None, "boom")))
     totals = score.tally(perfect)
-    assert totals["all"].summary()["fully_correct"] == 6 / 7
+    assert totals["all"].summary()["fully_correct"] == 7 / 8
     rail = totals["rail"].summary()
-    assert (rail["cases"], rail["errors"], rail["reservation_recall"]) == (3, 1, 0.8)
+    assert (rail["cases"], rail["errors"], rail["reservation_recall"]) == (4, 1, 5 / 6)
     assert rail["fields"]["kind"]["accuracy"] == 1
 
 
