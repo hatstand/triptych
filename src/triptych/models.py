@@ -4,6 +4,7 @@ Everything that crosses a Restate boundary (handler input/output, ctx.run result
 is a pydantic model so the SDK can (de)serialise it with type information.
 """
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal
@@ -30,6 +31,15 @@ class Kind(StrEnum):
     RESTAURANT = "restaurant"
     ACTIVITY = "activity"
     OTHER = "other"
+
+
+CHANNEL_TUNNEL_SHUTTLE = re.compile(r"euro\s*tunnel|le\s*shuttle", re.IGNORECASE)
+"""Eurotunnel's LeShuttle: you drive onto a train through the Channel Tunnel, but it sells crossings
+next to the Dover–Calais ferries, so the model files it as a ferry."""
+
+
+def is_channel_tunnel_shuttle(*texts: str | None) -> bool:
+    return any(t and CHANNEL_TUNNEL_SHUTTLE.search(t) for t in texts)
 
 
 # --- What the LLM produces -------------------------------------------------------------------
@@ -154,6 +164,15 @@ class ExtractedReservation(BaseModel):
     seat: str | None = None
     travelers: list[str] = Field(default_factory=list)
     notes: str | None = Field(None, description="Other useful facts: cabin, room type, party size…")
+
+    @model_validator(mode="after")
+    def _shuttle_is_rail(self) -> ExtractedReservation:
+        # LeShuttle is a train, whatever the model says. Its terminals (Folkestone, Coquelles) have no
+        # codes either: one the model gives is a nearby airport's (Calais–Dunkerque, Lydd), or a guess.
+        if self.kind in (Kind.FERRY, Kind.RAIL) and is_channel_tunnel_shuttle(self.provider, self.title):
+            self.kind = Kind.RAIL
+            self.start_iata = self.end_iata = None
+        return self
 
     @model_validator(mode="after")
     def _no_port_codes(self) -> ExtractedReservation:
