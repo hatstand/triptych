@@ -204,8 +204,13 @@ async def test_a_link_can_expire_a_week_after_the_trip(owner: str) -> None:
         cur = await conn.execute("SELECT expires_at FROM share_link WHERE id = %s", (link_id,))
         row = await cur.fetchone()
     assert row is not None and row[0] == datetime(2026, 11, 22, tzinfo=UTC)
+    # The trip is in the past now, so move the expiry a century on to see the link while it works.
+    async with db.connection() as conn:
+        await conn.execute(
+            "UPDATE share_link SET expires_at = expires_at + interval '100 years' WHERE id = %s", (link_id,)
+        )
     (link,) = await sharing.links(owner, trip_id)
-    assert link.last_day == date(2026, 11, 21)
+    assert link.last_day == date(2126, 11, 21)
 
     async with db.connection() as conn:
         await conn.execute("UPDATE share_link SET expires_at = now() WHERE id = %s", (link_id,))
