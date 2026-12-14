@@ -77,6 +77,12 @@ def _parse_email(raw: bytes) -> ParsedDocument:
 
     for part in msg.iter_attachments():
         ctype = part.get_content_type()
+        if ctype == "message/rfc822":
+            # A forwarded-as-attachment email. Its payload is the parsed message, not bytes.
+            inner = _parse_email(part.get_content().as_bytes())
+            texts.append(f"--- forwarded: {inner.subject or ''} ---\n{inner.text}")
+            images.extend(inner.images_b64)
+            continue
         payload = part.get_payload(decode=True)
         if not isinstance(payload, bytes):
             continue
@@ -86,11 +92,6 @@ def _parse_email(raw: bytes) -> ParsedDocument:
             images.extend(imgs)
         elif ctype.startswith("image/") or _is_heif(payload):
             images.append(_image_b64(payload))
-        elif ctype == "message/rfc822":
-            # A forwarded-as-attachment email.
-            inner = _parse_email(payload)
-            texts.append(f"--- forwarded: {inner.subject or ''} ---\n{inner.text}")
-            images.extend(inner.images_b64)
 
     subject = msg.get("subject")
     sender = msg.get("from")
@@ -132,7 +133,15 @@ def parse(req: IngestRequest) -> ParsedDocument:
     return _truncate(doc)
 
 
+LINK = re.compile(r"[ \t]*(?:<https?://[^\s>]*>|https?://[^\s<>\"()]+)")
+"""A web link, bare or in the <…> a plain-text body writes one as. Extraction never needs them,
+and they can be most of a document: the plain-text part of an inline forward spells out every
+link, and a Trip.com booking's 24 tracking links (each with a long base64 blob) came to 25,000 of
+its 30,000 characters. That pushed its PDFs past MAX_TEXT_CHARS, and the base64, which costs far
+more tokens than prose, past the model's context."""
+
+
 def _truncate(doc: ParsedDocument) -> ParsedDocument:
-    return doc.model_copy(
-        update={"text": doc.text[:MAX_TEXT_CHARS], "images_b64": doc.images_b64[:MAX_IMAGES]}
-    )
+    """`doc` without its links, cut to what the model is given."""
+    text = LINK.sub("", doc.text)
+    return doc.model_copy(update={"text": text[:MAX_TEXT_CHARS], "images_b64": doc.images_b64[:MAX_IMAGES]})

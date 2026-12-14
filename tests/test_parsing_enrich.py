@@ -50,6 +50,75 @@ def test_pasted_email_is_detected() -> None:
     assert "Message-ID" not in doc.text
 
 
+def tracking_link(label: str) -> str:
+    """A link like Trip.com's: a redirect carrying a long base64 blob."""
+    blob = base64.urlsafe_b64encode(f'{{"title":"{label}","pad":"{"x" * 1500}"}}'.encode()).decode()
+    return f"https://triplink.example.com/forward?targetUrl=https%3A%2F%2Fexample.com&bizData={blob}"
+
+
+def test_links_are_dropped_so_the_booking_and_its_attachments_fit() -> None:
+    # The plain-text part of an inline forward spells out every link. Here they alone are past
+    # MAX_TEXT_CHARS, which used to cut off everything after them, attachments included.
+    links = [tracking_link(f"htl-self-{i}") for i in range(25)]
+    body = "\n\n".join(
+        [
+            "----- Original message -----",
+            *(f"Manage my booking <{link}>" for link in links[:20]),
+            "Hotel confirmation number: 185125518",
+            "Check-in Feb 3, 2027 After 14:00",
+            *(f"See {link} for more" for link in links[20:]),
+        ]
+    )
+    assert len(body) > parsing.MAX_TEXT_CHARS
+    voucher = EmailMessage()
+    voucher["Subject"] = "Check-in voucher"
+    voucher.set_content("Confirmation no. 185125518\nCheck-out Feb 9, 2027 Before 12:00")
+    msg = EmailMessage()
+    msg["From"] = "me@example.com"
+    msg["Subject"] = "Fwd: [Booking confirmation] Your booking at Hotel Mermaid Bangkok"
+    msg.set_content(body)
+    msg.add_attachment(voucher)
+    req = IngestRequest(
+        user="me@example.com",
+        source="email",
+        data_b64=base64.b64encode(msg.as_bytes()).decode(),
+        received_at=datetime(2026, 12, 13, tzinfo=UTC),
+    )
+    text = parsing.parse(req).text
+    assert "Check-in Feb 3, 2027 After 14:00" in text
+    assert "Check-out Feb 9, 2027 Before 12:00" in text  # the attachment, after the body
+    assert "Manage my booking\n" in text and "See for more" in text
+    assert "http" not in text and "bizData" not in text
+    assert "From: me@example.com" in text  # an address isn't a link
+
+
+def test_email_forwarded_as_an_attachment_is_read() -> None:
+    inner = EmailMessage()
+    inner["Subject"] = "Your booking"
+    inner.set_content("Booking reference QZ7K2M")
+    msg = EmailMessage()
+    msg["Subject"] = "Fwd: Your booking"
+    msg.set_content("See attached.")
+    msg.add_attachment(inner)
+    req = IngestRequest(
+        user="me@example.com",
+        source="email",
+        data_b64=base64.b64encode(msg.as_bytes()).decode(),
+        received_at=datetime(2026, 12, 13, tzinfo=UTC),
+    )
+    assert "--- forwarded: Your booking ---\nBooking reference QZ7K2M" in parsing.parse(req).text
+
+
+def test_pasted_text_loses_its_links_too() -> None:
+    req = IngestRequest(
+        user="me@example.com",
+        source="paste",
+        data_b64=base64.b64encode(b"Your table at Taberna (https://example.com/r?id=1) is booked").decode(),
+        received_at=datetime(2026, 12, 13, tzinfo=UTC),
+    )
+    assert parsing.parse(req).text == "Your table at Taberna () is booked"
+
+
 def test_normalise_flight_uses_airport_timezones() -> None:
     x = ExtractedReservation(
         kind=Kind.FLIGHT,
