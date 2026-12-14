@@ -32,6 +32,7 @@
 		741FA155964AC0E0E628E5B1 /* ShareTripSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75406684542F76AD27ED720D /* ShareTripSheet.swift */; };
 		7DAA57156364BB7E757768C7 /* TriptychStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9320A673C50F4F92DC638D /* TriptychStore.swift */; };
 		7E2A55993B3870EB6A6D422D /* TimelineEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99936FFBA1F80A31A1D338C1 /* TimelineEngine.swift */; };
+		85CCED55F92BBBF47E1A0D3C /* AppSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E4B435AD85D3B236B4D182 /* AppSettingsView.swift */; };
 		8D76E1F50B8098CC9CAD50D9 /* PerfMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98F3A729388A7A32B1EC8B8C /* PerfMonitor.swift */; };
 		963EEACB7D542A3EA7248FE2 /* WaitlistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA415A2FE4B340ADE3A980B2 /* WaitlistView.swift */; };
 		9796902F24F696D12A32B8E1 /* TriptychCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F040439E28C251A69E0AE9EE /* TriptychCore.framework */; };
@@ -56,6 +57,7 @@
 		E8D92601768A0F49EF5A4C93 /* TimelineEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF0BC61002CB68844D53E63E /* TimelineEngineTests.swift */; };
 		EB57FF90CAE40293D2C71D62 /* SyncIssuesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF603167BAFF73C25BE24B25 /* SyncIssuesSheet.swift */; };
 		EC8A191C3250C815880333E9 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27F6ECE80B1004ECB7E885AF /* AccountView.swift */; };
+		F0B1A797CCBF3897CDBEBB2D /* ThemePreferenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24C6F3E0E460AFC154D1B80F /* ThemePreferenceStore.swift */; };
 		FB9A397B2D28777E88C78FF7 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED19ED3D22B64F136143F24 /* ShareViewController.swift */; };
 		FCB3085E58B1BEB606B45DC4 /* TriptychFormatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8EA67FF504037AD37BB9BFA /* TriptychFormatters.swift */; };
 		FD3F3AF15D8D6C73C1A3418B /* PerformanceBenchmarkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032252C1244F6E3D6DB08EAA /* PerformanceBenchmarkTests.swift */; };
@@ -145,6 +147,7 @@
 		1EDECC345A7D5B4DC75C2BA7 /* PerformanceDiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceDiagnosticsView.swift; sourceTree = "<group>"; };
 		200119C5EEE937D88DFAB2B7 /* SQLiteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteStore.swift; sourceTree = "<group>"; };
 		238190D6972CF1A9FF2CAF12 /* SeededFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeededFixtures.swift; sourceTree = "<group>"; };
+		24C6F3E0E460AFC154D1B80F /* ThemePreferenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePreferenceStore.swift; sourceTree = "<group>"; };
 		27F6ECE80B1004ECB7E885AF /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		2CB94EF3E3FD8596A1DE0EE1 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		3504A718D3E7D08BAA091ECE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -162,6 +165,7 @@
 		69917D4338E22A438DFCC41E /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		69FE3664421BC899F0A00637 /* PolicyPhotoAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolicyPhotoAuthTests.swift; sourceTree = "<group>"; };
 		75406684542F76AD27ED720D /* ShareTripSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareTripSheet.swift; sourceTree = "<group>"; };
+		79E4B435AD85D3B236B4D182 /* AppSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsView.swift; sourceTree = "<group>"; };
 		79F0D916F07DC1B928B7DB62 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		7A9320A673C50F4F92DC638D /* TriptychStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriptychStore.swift; sourceTree = "<group>"; };
 		8545BABA54CDD5CD0DD03F1B /* TriptychCoreTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TriptychCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -282,6 +286,7 @@
 		3B8A60DE7D2A5E550373057D /* App */ = {
 			isa = PBXGroup;
 			children = (
+				24C6F3E0E460AFC154D1B80F /* ThemePreferenceStore.swift */,
 				7A9320A673C50F4F92DC638D /* TriptychStore.swift */,
 			);
 			path = App;
@@ -403,6 +408,7 @@
 			children = (
 				27F6ECE80B1004ECB7E885AF /* AccountView.swift */,
 				61404B6A526783F412579380 /* AddPlansSheet.swift */,
+				79E4B435AD85D3B236B4D182 /* AppSettingsView.swift */,
 				E77281AB2B77FBB7E4DC2965 /* AskTripSheet.swift */,
 				58ED93EDC42A0420CD51B6BB /* InboxSheet.swift */,
 				1EDECC345A7D5B4DC75C2BA7 /* PerformanceDiagnosticsView.swift */,
@@ -629,6 +635,7 @@
 				EC8A191C3250C815880333E9 /* AccountView.swift in Sources */,
 				B727CE4EDB98247C84FB0538 /* AddPlansSheet.swift in Sources */,
 				30B9A6E4B68DBCE7E5A350FA /* AppModel.swift in Sources */,
+				85CCED55F92BBBF47E1A0D3C /* AppSettingsView.swift in Sources */,
 				B5FD10B58B62C6B616352C1A /* AskTripSheet.swift in Sources */,
 				C82179D6DE613DB9BAE22092 /* CopyableCodeView.swift in Sources */,
 				D68BFBB9A0C8E9BEF1E1AE75 /* InboxSheet.swift in Sources */,
@@ -694,6 +701,7 @@
 				BAEEFCA4AF5F2A71BA21FDAC /* SeededFixtures.swift in Sources */,
 				12FE1A9A37116A269214BF98 /* ShareUploadStager.swift in Sources */,
 				5A6A9599143A2AA34921A384 /* SyncEngine.swift in Sources */,
+				F0B1A797CCBF3897CDBEBB2D /* ThemePreferenceStore.swift in Sources */,
 				7E2A55993B3870EB6A6D422D /* TimelineEngine.swift in Sources */,
 				013ADA405DEF6E8884551B9F /* TriptychJSON.swift in Sources */,
 				7DAA57156364BB7E757768C7 /* TriptychStore.swift in Sources */,

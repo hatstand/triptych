@@ -1,8 +1,9 @@
 import SwiftUI
 import TriptychCore
 
-/// Account settings: Passkeys, Sending addresses (with verification code + mailto: helper),
-/// Eval-set sharing toggle, Performance Diagnostics, and Sign Out with non-empty queue warning.
+/// Settings sheet: Account header, App Settings (Appearance + Diagnostics), Passkeys,
+/// Sending addresses (with verification code + mailto: helper), Eval-set sharing toggle,
+/// and Sign Out with non-empty queue warning.
 public struct AccountView: View {
     @Bindable public var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -49,6 +50,7 @@ public struct AccountView: View {
                             .triptychCard(accentBorder: TriptychTheme.danger)
                     }
 
+                    appSettingsCard
                     passkeysCard
                     sendersCard
 
@@ -56,13 +58,12 @@ public struct AccountView: View {
                         evalSharingCard
                     }
 
-                    diagnosticsCard
                     signOutCard
                 }
                 .padding(16)
             }
             .background(TriptychTheme.bg)
-            .navigationTitle("Account")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -392,14 +393,23 @@ public struct AccountView: View {
         .triptychCard()
     }
 
-    private var diagnosticsCard: some View {
+    private var appSettingsCard: some View {
         NavigationLink {
-            PerformanceDiagnosticsView(store: model.store)
+            AppSettingsView(model: model)
         } label: {
-            HStack {
-                Label("Performance Diagnostics", systemImage: "gauge.with.dots.needle.67percent")
-                    .font(TriptychTheme.Typography.bodyBold)
-                    .foregroundStyle(TriptychTheme.ink)
+            HStack(spacing: 12) {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(TriptychTheme.link)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("App Settings")
+                        .font(TriptychTheme.Typography.bodyBold)
+                        .foregroundStyle(TriptychTheme.ink)
+                    Text("Appearance: \(model.themePreference.displayName) · Diagnostics")
+                        .font(TriptychTheme.Typography.small)
+                        .foregroundStyle(TriptychTheme.muted)
+                }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
@@ -408,7 +418,7 @@ public struct AccountView: View {
             .triptychCard()
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("account.performanceDiagnosticsButton")
+        .accessibilityIdentifier("settings.appSettingsButton")
     }
 
     private var signOutCard: some View {

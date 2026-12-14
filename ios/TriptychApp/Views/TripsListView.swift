@@ -206,11 +206,11 @@ public struct TripsListView: View {
                 Button {
                     model.activeSheet = .account
                 } label: {
-                    Image(systemName: "person.circle")
-                        .font(.system(size: 17, weight: .medium))
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 16, weight: .medium))
                 }
-                .accessibilityLabel("Account")
-                .accessibilityIdentifier("trips.accountButton")
+                .accessibilityLabel("Settings")
+                .accessibilityIdentifier("trips.settingsButton")
             }
         }
     }

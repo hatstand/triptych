@@ -65,6 +65,13 @@ public struct RootView: View {
             }
         }
         .background(TriptychTheme.bg)
+        .preferredColorScheme(model.themePreference.colorScheme)
+        .onAppear {
+            model.applyThemePreferenceToWindows()
+        }
+        .onChange(of: model.themePreference) { _, _ in
+            model.applyThemePreferenceToWindows()
+        }
     }
 
     private var launchPlaceholder: some View {
@@ -97,18 +104,21 @@ public struct RootView: View {
             model.handleNavigationChange(from: oldPath, to: newPath)
         }
         .sheet(item: $model.activeSheet) { sheet in
-            switch sheet {
-            case .addPlans:
-                AddPlansSheet(model: model)
-            case .inbox:
-                InboxSheet(model: model)
-            case .account:
-                AccountView(model: model)
-            case .syncIssues:
-                SyncIssuesSheet(model: model)
-            case .performanceDiagnostics:
-                PerformanceDiagnosticsView(store: model.store)
+            Group {
+                switch sheet {
+                case .addPlans:
+                    AddPlansSheet(model: model)
+                case .inbox:
+                    InboxSheet(model: model)
+                case .account:
+                    AccountView(model: model)
+                case .syncIssues:
+                    SyncIssuesSheet(model: model)
+                case .performanceDiagnostics:
+                    PerformanceDiagnosticsView(store: model.store)
+                }
             }
+            .preferredColorScheme(model.themePreference.colorScheme)
         }
     }
 }

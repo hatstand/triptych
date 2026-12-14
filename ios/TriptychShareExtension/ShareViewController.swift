@@ -21,12 +21,27 @@ public final class ShareViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .clear
 
+        let themePreference = ThemePreferenceStore.shared.currentPreference
+        let uiStyle: UIUserInterfaceStyle = switch themePreference {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+        let colorScheme: ColorScheme? = switch themePreference {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+
+        overrideUserInterfaceStyle = uiStyle
+
         let host = UIHostingController(rootView: ShareExtensionRootView(
             state: stateModel,
             onDismiss: { [weak self] in
                 self?.finishExtension()
             }
-        ))
+        ).preferredColorScheme(colorScheme))
+        host.overrideUserInterfaceStyle = uiStyle
         addChild(host)
         host.view.translatesAutoresizingMaskIntoConstraints = false
         host.view.backgroundColor = .clear

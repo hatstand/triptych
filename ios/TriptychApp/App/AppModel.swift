@@ -51,6 +51,8 @@ public final class AppModel {
     public static let shared = AppModel()
 
     public let store: TriptychStore
+    public let themePreferenceStore: ThemePreferenceStore
+    public var themePreference: AppThemePreference
     public var navigationPath: [TripRoute] = []
     public var activeSheet: ActiveSheet?
     public var toast: ToastMessage?
@@ -61,7 +63,12 @@ public final class AppModel {
     private var hasBootstrapped: Bool = false
     private var toastDismissTask: Task<Void, Never>?
 
-    public init(store: TriptychStore? = nil) {
+    public init(
+        store: TriptychStore? = nil,
+        themePreferenceStore: ThemePreferenceStore = .shared
+    ) {
+        self.themePreferenceStore = themePreferenceStore
+        self.themePreference = themePreferenceStore.currentPreference
         if let store {
             self.store = store
         } else {
@@ -192,6 +199,29 @@ public final class AppModel {
         isCheckingWaitlist = true
         defer { isCheckingWaitlist = false }
         await store.syncNow()
+    }
+
+    // MARK: - Appearance
+
+    public func setThemePreference(_ preference: AppThemePreference) {
+        guard themePreference != preference else { return }
+        themePreference = preference
+        themePreferenceStore.setPreference(preference)
+        applyThemePreferenceToWindows()
+    }
+
+    /// Applies the user's preferred interface style directly to all UIKit windows so sheets,
+    /// alerts, confirmation dialogs, and reverting back to System stay in sync immediately.
+    public func applyThemePreferenceToWindows() {
+        let style = themePreference.userInterfaceStyle
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                if window.overrideUserInterfaceStyle != style {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
+        }
     }
 
     // MARK: - Feedback
