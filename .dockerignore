@@ -1,5 +1,7 @@
 .venv
 .git
+.github
+.env
 **/__pycache__
 .mypy_cache
 .ruff_cache
@@ -8,3 +10,10 @@ samples
 tests
 frontend/node_modules
 run
+screenshots
+ios
+cloudflare
+docs
+evals
+deploy
+scripts

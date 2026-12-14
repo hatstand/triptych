@@ -1,0 +1,71 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - ios/**
+      - .github/workflows/ios.yml
+  push:
+    branches: [main]
+    paths:
+      - ios/**
+      - .github/workflows/ios.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ios
+
+jobs:
+  check:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select iOS Simulator
+        id: simulator
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import subprocess
+          import sys
+
+          data = json.loads(
+              subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+          )
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "SimRuntime.iOS-" not in runtime:
+                  continue
+              ver = tuple(int(p) for p in runtime.split("SimRuntime.iOS-")[1].split("-"))
+              if ver < (26, 0):
+                  continue
+              for device in devices:
+                  if device.get("isAvailable"):
+                      is_iphone = "iPhone" in device.get("name", "")
+                      candidates.append((is_iphone, ver, device["name"], device["udid"]))
+
+          if not candidates:
+              sys.exit("No available iOS 26+ simulator found")
+
+          candidates.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+          _, ver, name, udid = candidates[0]
+          print(f"Selected simulator: {name} (iOS {'.'.join(map(str, ver))}, {udid})", file=sys.stderr)
+          print(f"udid={udid}")
+          PY
+      - name: Build TriptychApp
+        run: >-
+          xcodebuild build
+          -project Triptych.xcodeproj
+          -scheme TriptychApp
+          -destination "generic/platform=iOS Simulator"
+          CODE_SIGNING_ALLOWED=NO
+      - name: Test TriptychCore
+        run: >-
+          xcodebuild test
+          -project Triptych.xcodeproj
+          -scheme TriptychCore
+          -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}"
+          CODE_SIGNING_ALLOWED=NO

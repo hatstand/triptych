@@ -8,6 +8,18 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - src/**
+      - frontend/**
+      - db/**
+      - compose.yaml
+      - compose/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/deploy.yml
+      - .github/workflows/python.yml
   workflow_dispatch:
 
 concurrency:

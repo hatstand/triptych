@@ -3,6 +3,16 @@ name: Python
 # On main this runs as the first job of the Deploy workflow, so a failing check blocks the deploy.
 on:
   pull_request:
+    paths:
+      - src/**
+      - tests/**
+      - scripts/**
+      - evals/**
+      - db/**
+      - samples/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/python.yml
   workflow_call:
 
 concurrency:

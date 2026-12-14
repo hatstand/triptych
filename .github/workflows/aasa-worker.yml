@@ -1,0 +1,36 @@
+name: AASA Worker
+
+on:
+  pull_request:
+    paths:
+      - cloudflare/aasa-worker/**
+      - .github/workflows/aasa-worker.yml
+  push:
+    branches: [main]
+    paths:
+      - cloudflare/aasa-worker/**
+      - .github/workflows/aasa-worker.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: cloudflare/aasa-worker
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloudflare/aasa-worker/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Dry-run deploy
+        run: npx wrangler deploy --dry-run
