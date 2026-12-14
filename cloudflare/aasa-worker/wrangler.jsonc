@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "triptych-aasa",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "observability": { "enabled": true },
+  // Serves the Apple App Site Association file on the apex WebAuthn RP ID domain so iOS
+  // authorizes native Passkeys for WEBAUTHN_RP_ID=purplehatstands.com.
+  "routes": [
+    {
+      "pattern": "purplehatstands.com/.well-known/apple-app-site-association",
+      "zone_name": "purplehatstands.com"
+    }
+  ]
+}

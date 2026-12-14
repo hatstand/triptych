@@ -122,6 +122,79 @@ CanEdit = Annotated[TripAccess, trip_access(Role.EDIT)]
 Owns = Annotated[TripAccess, trip_access(Role.OWNER)]
 
 
+class ApiError(Exception):
+    """JSON error response for /api/v1/* endpoints (never redirects)."""
+
+    def __init__(self, status_code: int, error: str, *, headers: dict[str, str] | None = None) -> None:
+        super().__init__(error)
+        self.status_code = status_code
+        self.error = error
+        self.headers = headers
+
+
+def bearer_token(request: Request) -> str | None:
+    """Extract the Bearer token from Authorization header, or None."""
+    header = request.headers.get("authorization")
+    if not header:
+        return None
+    scheme, _, token = header.partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    token = token.strip()
+    return token or None
+
+
+async def api_signed_in(request: Request) -> auth.Me | None:
+    """Bearer-only authentication with sliding 30-day session renewal (strictly separate from
+    cookie-based `signed_in`)."""
+    token = bearer_token(request)
+    return await auth.session_user(token, renew=True) if token else None
+
+
+async def api_current_user_allow_waitlisted(request: Request) -> auth.Me:
+    me = await api_signed_in(request)
+    if me is None:
+        raise ApiError(401, "unauthorized", headers={"WWW-Authenticate": "Bearer"})
+    return me
+
+
+async def api_current_user(request: Request) -> auth.Me:
+    me = await api_current_user_allow_waitlisted(request)
+    if me.waitlisted:
+        raise ApiError(403, "waitlisted")
+    return me
+
+
+ApiUser = Annotated[auth.Me, Depends(api_current_user)]
+ApiUserAllowWaitlisted = Annotated[auth.Me, Depends(api_current_user_allow_waitlisted)]
+
+
+def api_per_user(rate: RateLimitItem, scope: str) -> Any:
+    """Per-user rate limiter for /api/v1/* routes (depends on ApiUser, never HTML User)."""
+
+    async def check(me: ApiUser, lim: Limiter) -> None:
+        await ratelimit.check(lim, rate, scope, me.id)
+
+    return Depends(check)
+
+
+def api_trip_access(need: Role) -> Any:
+    """Trip access check for /api/v1/trips/{trip_id} routes returning JSON 401/403/404."""
+
+    async def check(trip_id: str, me: ApiUser) -> TripAccess:
+        access = await db.trip_access(me.id, trip_id)
+        if access is None or not access.role.allows(need):
+            raise ApiError(404, "trip not found")
+        return access
+
+    return Depends(check)
+
+
+ApiCanView = Annotated[TripAccess, api_trip_access(Role.VIEW)]
+ApiCanEdit = Annotated[TripAccess, api_trip_access(Role.EDIT)]
+ApiOwns = Annotated[TripAccess, api_trip_access(Role.OWNER)]
+
+
 async def load_trip(access: TripAccess) -> Trip:
     """The trip as `access` may see it: a viewer's comes without confirmation codes."""
     t = await db.get_trip(access.owner, access.trip_id)

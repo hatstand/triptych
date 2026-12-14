@@ -381,3 +381,38 @@ Run the **Deploy** workflow from the Actions tab, or from a tailnet device that 
 Each deploy also tags the image it deployed as `triptych-app`, the image compose falls back to when
 `TRIPTYCH_IMAGE` isn't set. So a `docker compose up` run by hand in /srv/triptych (after editing
 `.env`, say) recreates containers on the deployed code, not on an old local build.
+
+## iOS Passkeys & Apex AASA (`purplehatstands.com`)
+
+Production sets `WEBAUTHN_RP_ID=purplehatstands.com`, so iOS checks
+`https://purplehatstands.com/.well-known/apple-app-site-association` (not `triptych.purplehatstands.com`)
+before allowing native Passkeys for `7B2GP77Y4A.com.davidsansome.triptych`. Because the Triptych
+container serves `triptych.purplehatstands.com` only, the apex AASA file is served by the
+Cloudflare Worker in `cloudflare/aasa-worker/`.
+
+### One-time setup
+
+1. **Proxied apex DNS record** (Cloudflare → `purplehatstands.com` → DNS):
+   Cloudflare Workers routes only fire on proxied (orange cloud) hostnames. If the apex has no HTTP
+   origin yet, add a **Proxied** `AAAA` record for `@` (`purplehatstands.com`) pointing to `100::`
+   (discard prefix — standard Cloudflare Workers dummy origin; `MX` records for mail stay untouched).
+2. **Deploy the AASA Worker**:
+   ```bash
+   cd cloudflare/aasa-worker
+   npm install
+   npm run deploy
+   ```
+   This binds the worker to `purplehatstands.com/.well-known/apple-app-site-association` and returns
+   `{"webcredentials":{"apps":["7B2GP77Y4A.com.davidsansome.triptych"]}}` with
+   `Content-Type: application/json` and `Cache-Control: public, max-age=3600`.
+3. **Verify** both the apex and Apple's AASA CDN:
+   ```bash
+   curl -i https://purplehatstands.com/.well-known/apple-app-site-association
+   curl -i https://app-site-association.cdn-apple.com/a/v1/purplehatstands.com
+   ```
+   Debug builds of the iOS app use `webcredentials:purplehatstands.com?mode=developer` so they fetch
+   directly from the apex without waiting for Apple's CDN cache.
+
+For self-hosted deployments where `WEBAUTHN_RP_ID` equals the UI host itself, set
+`APPLE_APP_IDS=7B2GP77Y4A.com.davidsansome.triptych` (comma-separated `<TeamID>.<BundleID>`) in
+`.env`; FastAPI then serves `GET /.well-known/apple-app-site-association` directly.

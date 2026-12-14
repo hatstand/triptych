@@ -38,6 +38,7 @@ from triptych import db, signup
 from triptych.config import settings
 
 SESSION_TTL = timedelta(days=30)
+SESSION_RENEW_WINDOW = SESSION_TTL / 2
 INVITE_TTL = timedelta(days=7)
 CHALLENGE_TTL = timedelta(minutes=5)
 RP_NAME = "Triptych"
@@ -124,18 +125,63 @@ async def invite_email(token: str) -> str | None:
 
 
 async def create_session(user_id: str) -> str:
-    token = secrets.token_urlsafe(32)
-    async with db.connection() as conn:
-        await conn.execute("DELETE FROM web_session WHERE expires_at <= now()")
-        await conn.execute(
-            "INSERT INTO web_session (token_hash, user_id, expires_at) VALUES (%s, %s, now() + %s)",
-            (_hash(token), user_id, SESSION_TTL),
-        )
+    token, _ = await create_api_session(user_id)
     return token
 
 
-async def session_user(token: str) -> Me | None:
+async def create_api_session(user_id: str) -> tuple[str, datetime]:
+    token = secrets.token_urlsafe(32)
     async with db.connection() as conn:
+        await conn.execute("DELETE FROM web_session WHERE expires_at <= now()")
+        cur = await conn.execute(
+            """INSERT INTO web_session (token_hash, user_id, expires_at)
+               VALUES (%s, %s, now() + %s)
+               RETURNING expires_at""",
+            (_hash(token), user_id, SESSION_TTL),
+        )
+        row = await cur.fetchone()
+    assert row is not None
+    return token, row[0]
+
+
+async def user_info(user_id: str) -> Me | None:
+    async with db.connection() as conn:
+        cur = await conn.execute(
+            """SELECT u.id::text,
+                      (SELECT email FROM user_email e WHERE e.user_id = u.id
+                       ORDER BY created_at, email LIMIT 1),
+                      u.waitlisted_at IS NOT NULL
+               FROM app_user u WHERE u.id = %s""",
+            (user_id,),
+        )
+        row = await cur.fetchone()
+    return Me(id=row[0], email=row[1] or "", waitlisted=row[2]) if row else None
+
+
+async def session_user(token: str, *, renew: bool = False) -> Me | None:
+    token_hash = _hash(token)
+    async with db.connection() as conn:
+        if renew:
+            cur = await conn.execute(
+                """SELECT s.user_id::text,
+                          (SELECT email FROM user_email e WHERE e.user_id = s.user_id
+                           ORDER BY created_at, email LIMIT 1),
+                          u.waitlisted_at IS NOT NULL,
+                          s.expires_at < now() + %s
+                   FROM web_session s JOIN app_user u ON u.id = s.user_id
+                   WHERE s.token_hash = %s AND s.expires_at > now()""",
+                (SESSION_RENEW_WINDOW, token_hash),
+            )
+            row = await cur.fetchone()
+            if row is None:
+                return None
+            if row[3]:
+                await conn.execute(
+                    """UPDATE web_session SET expires_at = now() + %s
+                       WHERE token_hash = %s AND expires_at < now() + %s""",
+                    (SESSION_TTL, token_hash, SESSION_RENEW_WINDOW),
+                )
+            return Me(id=row[0], email=row[1] or "", waitlisted=row[2])
         cur = await conn.execute(
             """SELECT s.user_id::text,
                       (SELECT email FROM user_email e WHERE e.user_id = s.user_id
@@ -143,7 +189,7 @@ async def session_user(token: str) -> Me | None:
                       u.waitlisted_at IS NOT NULL
                FROM web_session s JOIN app_user u ON u.id = s.user_id
                WHERE s.token_hash = %s AND s.expires_at > now()""",
-            (_hash(token),),
+            (token_hash,),
         )
         row = await cur.fetchone()
     return Me(id=row[0], email=row[1] or "", waitlisted=row[2]) if row else None
@@ -259,17 +305,27 @@ async def start_registration(user_id: str, email: str, signup_token: str | None 
     return state, webauthn.options_to_json(options)
 
 
-async def finish_registration(state: str | None, credential: dict[str, Any], name: str) -> str:
+async def finish_registration(
+    state: str | None,
+    credential: dict[str, Any],
+    name: str,
+    *,
+    expected_user_id: str | None = None,
+    extra_origins: tuple[str, ...] = (),
+) -> str:
     """Stores the new passkey and returns its user."""
     c = unseal(state, "register")
+    if expected_user_id is not None and (c.user_id != expected_user_id or c.signup_hash is not None):
+        raise AuthError("Sign-in expired. Please try again.")
     assert c.user_id is not None
+    expected_origin = list(dict.fromkeys((*settings.allowed_origins, *extra_origins)))
     try:
         parsed = parse_registration_credential_json(credential)
         v = webauthn.verify_registration_response(
             credential=parsed,
             expected_challenge=webauthn.base64url_to_bytes(c.challenge),
             expected_rp_id=settings.webauthn_rp_id,
-            expected_origin=list(settings.allowed_origins),
+            expected_origin=expected_origin,
             require_user_verification=True,
         )
     except WebAuthnException as e:
@@ -299,9 +355,15 @@ def start_login() -> tuple[str, str]:
     return _ceremony("login", options.challenge), webauthn.options_to_json(options)
 
 
-async def finish_login(state: str | None, credential: dict[str, Any]) -> str:
+async def finish_login(
+    state: str | None,
+    credential: dict[str, Any],
+    *,
+    extra_origins: tuple[str, ...] = (),
+) -> str:
     """Verifies the assertion and returns who signed in."""
     c = unseal(state, "login")
+    expected_origin = list(dict.fromkeys((*settings.allowed_origins, *extra_origins)))
     try:
         parsed = parse_authentication_credential_json(credential)
     except WebAuthnException as e:
@@ -323,7 +385,7 @@ async def finish_login(state: str | None, credential: dict[str, Any]) -> str:
                 credential=parsed,
                 expected_challenge=webauthn.base64url_to_bytes(c.challenge),
                 expected_rp_id=settings.webauthn_rp_id,
-                expected_origin=list(settings.allowed_origins),
+                expected_origin=expected_origin,
                 credential_public_key=public_key,
                 credential_current_sign_count=sign_count,
                 require_user_verification=True,

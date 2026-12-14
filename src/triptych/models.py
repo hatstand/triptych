@@ -484,6 +484,14 @@ class EditReservation(BaseModel):
     fields: ReservationFields
 
 
+class PatchReservation(BaseModel):
+    """Partial reservation edit: only keys present in `patch` are updated (preserving explicit None)."""
+
+    trip_id: str
+    reservation_id: str
+    patch: dict[str, Any]
+
+
 class AddReservation(BaseModel):
     trip_id: str
     reservation_id: str

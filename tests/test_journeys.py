@@ -1,6 +1,9 @@
+import json
 import re
 from datetime import datetime, timedelta
+from pathlib import Path
 
+from scripts.export_journeys_golden import serialize_timeline
 from triptych.journeys import Item, Journey, Stay, format_duration, timeline
 from triptych.models import Kind, Reservation, Trip
 from triptych.web import app as web
@@ -357,3 +360,15 @@ def test_ferries_connect_and_arrive_on_the_timeline() -> None:
     assert re.search(r'icons(-[\w-]+)?\.svg#ferry"', html)
     assert '<div class="stop"></div>' in html  # it arrives, like a flight or train
     assert "2h 00m" in html
+
+
+def test_journeys_golden_fixtures_match_timeline() -> None:
+    fixture_path = Path(__file__).parent / "fixtures" / "journeys_golden.json"
+    data = json.loads(fixture_path.read_text(encoding="utf-8"))
+    assert data["version"] == 1
+    assert len(data["cases"]) >= 10
+    for case in data["cases"]:
+        reservations = [Reservation.model_validate(r) for r in case["reservations"]]
+        assert serialize_timeline(reservations) == case["expected_days"], (
+            f"Mismatch in golden case {case['name']!r}"
+        )
