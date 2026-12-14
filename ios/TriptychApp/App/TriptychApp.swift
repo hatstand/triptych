@@ -56,6 +56,7 @@ public struct TriptychApp: App {
                 .onChange(of: scenePhase) { _, newPhase in
                     switch newPhase {
                     case .active:
+                        model.applyThemePreferenceToWindows()
                         Task { await model.store.handleForeground() }
                     case .background:
                         Task { await model.store.handleBackground() }

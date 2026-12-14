@@ -1,4 +1,5 @@
 import SwiftUI
+import TriptychCore
 import UIKit
 
 /// Triptych design system tokens matching `docs/design-system.md`.
@@ -139,6 +140,26 @@ public enum TriptychTheme {
         default: ("other", "others")
         }
         return count == 1 ? pair.0 : pair.1
+    }
+}
+
+// MARK: - App Theme Preference UI Mapping
+
+public extension AppThemePreference {
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    var userInterfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
     }
 }
 

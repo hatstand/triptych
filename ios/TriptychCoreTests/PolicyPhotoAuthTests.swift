@@ -247,4 +247,24 @@ final class PolicyPhotoAuthTests: XCTestCase {
         XCTAssertEqual(stats?.maxMs, 5.0)
         XCTAssertEqual(snap.imageCacheHitRate, 2.0 / 3.0, accuracy: 0.001)
     }
+
+    // MARK: - ThemePreferenceStore
+
+    func testThemePreferenceStoreDefaultsAndRoundTrip() {
+        let suiteName = "com.davidsansome.triptych.tests.theme.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = ThemePreferenceStore(suiteName: suiteName)
+        XCTAssertEqual(store.currentPreference, .system)
+
+        for pref in AppThemePreference.allCases {
+            store.setPreference(pref)
+            XCTAssertEqual(store.currentPreference, pref)
+        }
+
+        // Corrupted/unknown stored value should fall back safely to .system
+        defaults.set("sepia", forKey: "com.davidsansome.triptych.themePreference")
+        XCTAssertEqual(store.currentPreference, .system)
+    }
 }

@@ -88,23 +88,78 @@ final class TriptychUITests: XCTestCase {
         XCTAssertTrue(syncBadge.waitForExistence(timeout: 5))
         XCTAssertTrue(syncBadge.label.contains("1 pending") || app.staticTexts["1 pending"].exists)
 
-        // Navigate back to Trips and inspect Account -> Performance Diagnostics
+        // Navigate back to Trips and inspect Settings -> App Settings -> Performance Diagnostics
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(tripsScroll.waitForExistence(timeout: 6))
 
-        let accountButton = app.buttons["trips.accountButton"]
-        XCTAssertTrue(accountButton.waitForExistence(timeout: 5))
-        accountButton.tap()
+        let settingsButton = app.buttons["trips.settingsButton"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        settingsButton.tap()
 
-        let perfButton = app.buttons["account.performanceDiagnosticsButton"]
-        for _ in 0..<4 {
-            if perfButton.exists && perfButton.isHittable { break }
-            app.swipeUp()
-        }
+        let appSettingsButton = app.buttons["settings.appSettingsButton"]
+        XCTAssertTrue(appSettingsButton.waitForExistence(timeout: 5))
+        appSettingsButton.tap()
+
+        let perfButton = app.buttons["appSettings.performanceDiagnosticsButton"]
         XCTAssertTrue(perfButton.waitForExistence(timeout: 5))
         perfButton.tap()
 
         XCTAssertTrue(app.staticTexts["Cold Launch Milestones"].waitForExistence(timeout: 5))
+    }
+
+    // MARK: - 2b. App Settings Theme Toggle & Persistence
+
+    func testAppSettingsThemeToggleAndPersistence() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--seed-demo-offline"]
+        app.launch()
+
+        let tripsScroll = app.scrollViews["trips.scrollView"]
+        XCTAssertTrue(tripsScroll.waitForExistence(timeout: 8))
+
+        // Open Settings -> App Settings
+        let settingsButton = app.buttons["trips.settingsButton"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        settingsButton.tap()
+
+        let appSettingsButton = app.buttons["settings.appSettingsButton"]
+        XCTAssertTrue(appSettingsButton.waitForExistence(timeout: 5))
+        appSettingsButton.tap()
+
+        let systemTile = app.buttons["appSettings.theme.system"]
+        let lightTile = app.buttons["appSettings.theme.light"]
+        let darkTile = app.buttons["appSettings.theme.dark"]
+        XCTAssertTrue(systemTile.waitForExistence(timeout: 5))
+        XCTAssertTrue(lightTile.exists)
+        XCTAssertTrue(darkTile.exists)
+        XCTAssertTrue(app.staticTexts["appSettings.versionFooter"].exists)
+
+        // Select Dark and verify selection state
+        darkTile.tap()
+        XCTAssertTrue(darkTile.isSelected)
+        XCTAssertFalse(lightTile.isSelected)
+
+        // Relaunch and confirm Dark persisted
+        app.terminate()
+        app.launchArguments = ["--simulate-offline"]
+        app.launch()
+
+        XCTAssertTrue(app.scrollViews["trips.scrollView"].waitForExistence(timeout: 8))
+        app.buttons["trips.settingsButton"].tap()
+        let appSettingsAfterRelaunch = app.buttons["settings.appSettingsButton"]
+        XCTAssertTrue(appSettingsAfterRelaunch.waitForExistence(timeout: 5))
+        appSettingsAfterRelaunch.tap()
+
+        let darkTileAfterRelaunch = app.buttons["appSettings.theme.dark"]
+        XCTAssertTrue(darkTileAfterRelaunch.waitForExistence(timeout: 5))
+        XCTAssertTrue(darkTileAfterRelaunch.isSelected)
+
+        // Switch to Light, then reset back to System
+        app.buttons["appSettings.theme.light"].tap()
+        XCTAssertTrue(app.buttons["appSettings.theme.light"].isSelected)
+
+        app.buttons["appSettings.theme.system"].tap()
+        XCTAssertTrue(app.buttons["appSettings.theme.system"].isSelected)
     }
 
     // MARK: - 3. Ongoing Trip Cold-Restart Auto-Reopen & Scroll to Today
