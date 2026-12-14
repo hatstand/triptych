@@ -1,0 +1,1567 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "connecting_flights",
+      "description": "Two connecting flights across time zones form a single journey with UTC-aware duration and layover.",
+      "reservations": [
+        {
+          "kind": "flight",
+          "title": "VN773",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-02T09:45:00",
+          "start_tz": "Asia/Ho_Chi_Minh",
+          "end_local": "2026-12-02T21:20:00",
+          "end_tz": "Australia/Sydney",
+          "start_location": "Ho Chi Minh City (SGN)",
+          "end_location": "Sydney (SYD)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN773",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "VN50",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-01T11:00:00",
+          "start_tz": "Europe/London",
+          "end_local": "2026-12-02T06:30:00",
+          "end_tz": "Asia/Ho_Chi_Minh",
+          "start_location": "London (LHR)",
+          "end_location": "Ho Chi Minh City (SGN)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN50",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-12-01",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "flight",
+              "leg_ids": [
+                "VN50",
+                "VN773"
+              ],
+              "summary": "2 flights",
+              "stops": [
+                "LHR",
+                "SGN",
+                "SYD"
+              ],
+              "duration_minutes": 1400,
+              "duration_formatted": "23h 20m",
+              "connections": [
+                {
+                  "arrive": "SGN",
+                  "depart": "SGN",
+                  "wait_minutes": 195,
+                  "wait_formatted": "3h 15m",
+                  "changes": false,
+                  "label": "SGN",
+                  "where": "in SGN",
+                  "warning": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "airport_change_lhr_lgw",
+      "description": "Connecting flights changing airports in the same IATA city (LHR -> LGW) produce an airport change warning.",
+      "reservations": [
+        {
+          "kind": "flight",
+          "title": "VN51",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-20T07:00:00",
+          "start_tz": null,
+          "end_local": "2026-12-20T13:30:00",
+          "end_tz": null,
+          "start_location": "Ho Chi Minh City (SGN)",
+          "end_location": "London (LHR)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN51",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "EZY801",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-20T18:00:00",
+          "start_tz": null,
+          "end_local": "2026-12-20T19:30:00",
+          "end_tz": null,
+          "start_location": "London (LGW)",
+          "end_location": "Edinburgh (EDI)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "EZY801",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-12-20",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "flight",
+              "leg_ids": [
+                "VN51",
+                "EZY801"
+              ],
+              "summary": "2 flights",
+              "stops": [
+                "SGN",
+                "LHR/LGW",
+                "EDI"
+              ],
+              "duration_minutes": 750,
+              "duration_formatted": "12h 30m",
+              "connections": [
+                {
+                  "arrive": "LHR",
+                  "depart": "LGW",
+                  "wait_minutes": 270,
+                  "wait_formatted": "4h 30m",
+                  "changes": true,
+                  "label": "LHR/LGW",
+                  "where": "changing LHR → LGW",
+                  "warning": "Airport change: LHR → LGW, 4h 30m to make it"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iata_city_code_jfk_ewr",
+      "description": "Differently named cities sharing an IATA city code (JFK/EWR -> NYC) connect with an airport change warning.",
+      "reservations": [
+        {
+          "kind": "flight",
+          "title": "BA1",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-20T07:00:00",
+          "start_tz": null,
+          "end_local": "2026-12-20T09:00:00",
+          "end_tz": null,
+          "start_location": "London (LHR)",
+          "end_location": "New York City (JFK)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "BA1",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "UA2",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-20T13:00:00",
+          "start_tz": null,
+          "end_local": "2026-12-20T15:00:00",
+          "end_tz": null,
+          "start_location": "Newark (EWR)",
+          "end_location": "Chicago (ORD)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "UA2",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-12-20",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "flight",
+              "leg_ids": [
+                "BA1",
+                "UA2"
+              ],
+              "summary": "2 flights",
+              "stops": [
+                "LHR",
+                "JFK/EWR",
+                "ORD"
+              ],
+              "duration_minutes": 480,
+              "duration_formatted": "8h 00m",
+              "connections": [
+                {
+                  "arrive": "JFK",
+                  "depart": "EWR",
+                  "wait_minutes": 240,
+                  "wait_formatted": "4h 00m",
+                  "changes": true,
+                  "label": "JFK/EWR",
+                  "where": "changing JFK → EWR",
+                  "warning": "Airport change: JFK → EWR, 4h 00m to make it"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hotel_stopover_breaks_connection",
+      "description": "A hotel booked in the layover city during the layover turns a connection into a stopover.",
+      "reservations": [
+        {
+          "kind": "flight",
+          "title": "VN50",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-01T11:00:00",
+          "start_tz": "Europe/London",
+          "end_local": "2026-12-02T06:30:00",
+          "end_tz": "Asia/Ho_Chi_Minh",
+          "start_location": "London (LHR)",
+          "end_location": "Ho Chi Minh City (SGN)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN50",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-02T08:00:00",
+          "start_tz": null,
+          "end_local": "2026-12-03T05:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Ho Chi Minh City",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-sgn",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "VN773",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-02T09:45:00",
+          "start_tz": "Asia/Ho_Chi_Minh",
+          "end_local": "2026-12-02T21:20:00",
+          "end_tz": "Australia/Sydney",
+          "start_location": "Ho Chi Minh City (SGN)",
+          "end_location": "Sydney (SYD)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN773",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-12-01",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "VN50"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-sgn",
+              "checkout": false,
+              "nights": 1,
+              "date": "2026-12-02",
+              "time": "2026-12-02T08:00:00",
+              "tz": null
+            },
+            {
+              "type": "reservation",
+              "reservation_id": "VN773"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-03",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-sgn",
+              "checkout": true,
+              "nights": 1,
+              "date": "2026-12-03",
+              "time": "2026-12-03T05:00:00",
+              "tz": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "destination_hotel_does_not_break_connection",
+      "description": "A hotel at the final destination opening during the layover does not break the connecting journey.",
+      "reservations": [
+        {
+          "kind": "flight",
+          "title": "BA286",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-11-05T19:40:00",
+          "start_tz": null,
+          "end_local": "2026-11-06T13:55:00",
+          "end_tz": null,
+          "start_location": "San Francisco (SFO)",
+          "end_location": "London (LHR)",
+          "address": null,
+          "city": "London",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "BA286",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "BA500",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-11-06T16:10:00",
+          "start_tz": null,
+          "end_local": "2026-11-06T18:50:00",
+          "end_tz": null,
+          "start_location": "London (LHR)",
+          "end_location": "Lisbon (LIS)",
+          "address": null,
+          "city": "Lisbon",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "BA500",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-11-06T15:00:00",
+          "start_tz": null,
+          "end_local": "2026-11-09T11:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Lisbon",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-lis",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-11-05",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "flight",
+              "leg_ids": [
+                "BA286",
+                "BA500"
+              ],
+              "summary": "2 flights",
+              "stops": [
+                "SFO",
+                "LHR",
+                "LIS"
+              ],
+              "duration_minutes": 1390,
+              "duration_formatted": "23h 10m",
+              "connections": [
+                {
+                  "arrive": "LHR",
+                  "depart": "LHR",
+                  "wait_minutes": 135,
+                  "wait_formatted": "2h 15m",
+                  "changes": false,
+                  "label": "LHR",
+                  "where": "in LHR",
+                  "warning": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-11-06",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-lis",
+              "checkout": false,
+              "nights": 3,
+              "date": "2026-11-06",
+              "time": "2026-11-06T15:00:00",
+              "tz": null
+            }
+          ]
+        },
+        {
+          "date": "2026-11-09",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-lis",
+              "checkout": true,
+              "nights": 3,
+              "date": "2026-11-09",
+              "time": "2026-11-09T11:00:00",
+              "tz": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "long_layover_breaks_connection",
+      "description": "A layover of 24 hours or more does not connect into a single journey.",
+      "reservations": [
+        {
+          "kind": "flight",
+          "title": "VN50",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-01T11:00:00",
+          "start_tz": "Europe/London",
+          "end_local": "2026-12-02T06:30:00",
+          "end_tz": "Asia/Ho_Chi_Minh",
+          "start_location": "London (LHR)",
+          "end_location": "Ho Chi Minh City (SGN)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN50",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "VN773",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-03T09:00:00",
+          "start_tz": "Asia/Ho_Chi_Minh",
+          "end_local": "2026-12-03T20:00:00",
+          "end_tz": "Australia/Sydney",
+          "start_location": "Ho Chi Minh City (SGN)",
+          "end_location": "Sydney (SYD)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN773",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-12-01",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "VN50"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-03",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "VN773"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "overnight_arrival_checkin",
+      "description": "A flight departing evening and landing after midnight still precedes that evening's hotel check-in.",
+      "reservations": [
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-08-19T14:00:00",
+          "start_tz": "Pacific/Auckland",
+          "end_local": "2026-08-24T11:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Wellington",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-wlg",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "NZ248",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-08-19T18:55:00",
+          "start_tz": "Australia/Sydney",
+          "end_local": "2026-08-20T00:10:00",
+          "end_tz": "Pacific/Auckland",
+          "start_location": "Sydney (SYD)",
+          "end_location": "Wellington (WLG)",
+          "address": null,
+          "city": "Wellington",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "NZ248",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-08-19",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "NZ248"
+            },
+            {
+              "type": "stay",
+              "reservation_id": "hotel-wlg",
+              "checkout": false,
+              "nights": 5,
+              "date": "2026-08-19",
+              "time": "2026-08-19T14:00:00",
+              "tz": "Pacific/Auckland"
+            }
+          ]
+        },
+        {
+          "date": "2026-08-24",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-wlg",
+              "checkout": true,
+              "nights": 5,
+              "date": "2026-08-24",
+              "time": "2026-08-24T11:00:00",
+              "tz": "Pacific/Auckland"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "multi_timezone_ordering",
+      "description": "Reservations on the same calendar date in different time zones are ordered by UTC instant.",
+      "reservations": [
+        {
+          "kind": "restaurant",
+          "title": "Dinner",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T17:00:00",
+          "start_tz": "America/New_York",
+          "end_local": null,
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "dinner",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "BA117",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T18:00:00",
+          "start_tz": "Europe/London",
+          "end_local": "2027-03-05T21:00:00",
+          "end_tz": "America/New_York",
+          "start_location": "London (LHR)",
+          "end_location": "New York (JFK)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "BA117",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2027-03-05",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "BA117"
+            },
+            {
+              "type": "reservation",
+              "reservation_id": "dinner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checkin_waits_for_train",
+      "description": "Hotel check-in (14:00) sorts after an arriving train (18:20) and check-out lands on the last day.",
+      "reservations": [
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T14:00:00",
+          "start_tz": "Europe/Paris",
+          "end_local": "2027-03-08T11:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Paris",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-par",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "rail",
+          "title": "ES9024",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T15:01:00",
+          "start_tz": "Europe/London",
+          "end_local": "2027-03-05T18:20:00",
+          "end_tz": "Europe/Paris",
+          "start_location": "London St Pancras",
+          "end_location": "Paris Gare du Nord",
+          "address": null,
+          "city": "Paris",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "ES9024",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2027-03-05",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "ES9024"
+            },
+            {
+              "type": "stay",
+              "reservation_id": "hotel-par",
+              "checkout": false,
+              "nights": 3,
+              "date": "2027-03-05",
+              "time": "2027-03-05T14:00:00",
+              "tz": "Europe/Paris"
+            }
+          ]
+        },
+        {
+          "date": "2027-03-08",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-par",
+              "checkout": true,
+              "nights": 3,
+              "date": "2027-03-08",
+              "time": "2027-03-08T11:00:00",
+              "tz": "Europe/Paris"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checkout_before_early_departure",
+      "description": "Hotel check-out (by 11:00) sorts before an early morning train departing at 07:30.",
+      "reservations": [
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T14:00:00",
+          "start_tz": "Europe/Paris",
+          "end_local": "2027-03-08T11:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Paris",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-par",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "rail",
+          "title": "TGV6601",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-08T07:30:00",
+          "start_tz": "Europe/Paris",
+          "end_local": "2027-03-08T09:30:00",
+          "end_tz": "Europe/Paris",
+          "start_location": "Paris Gare de Lyon",
+          "end_location": "Lyon Part-Dieu",
+          "address": null,
+          "city": "Lyon",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "TGV6601",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2027-03-05",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-par",
+              "checkout": false,
+              "nights": 3,
+              "date": "2027-03-05",
+              "time": "2027-03-05T14:00:00",
+              "tz": "Europe/Paris"
+            }
+          ]
+        },
+        {
+          "date": "2027-03-08",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-par",
+              "checkout": true,
+              "nights": 3,
+              "date": "2027-03-08",
+              "time": "2027-03-08T11:00:00",
+              "tz": "Europe/Paris"
+            },
+            {
+              "type": "reservation",
+              "reservation_id": "TGV6601"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checkin_checkout_nearby_city",
+      "description": "Checkout in Brussels precedes train to Rotterdam, which precedes check-in in nearby Leiden.",
+      "reservations": [
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2025-09-15T15:00:00",
+          "start_tz": "Europe/Brussels",
+          "end_local": "2025-09-18T11:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Brussels",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-bru",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2025-09-18T15:00:00",
+          "start_tz": "Europe/Amsterdam",
+          "end_local": "2025-09-22T11:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Leiden",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-lei",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "rail",
+          "title": "9567",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2025-09-18T17:49:00",
+          "start_tz": "Europe/Brussels",
+          "end_local": "2025-09-18T19:18:00",
+          "end_tz": "Europe/Amsterdam",
+          "start_location": "Bruxelles-Midi",
+          "end_location": "Rotterdam Centraal",
+          "address": null,
+          "city": "Rotterdam",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "9567",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2025-09-15",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-bru",
+              "checkout": false,
+              "nights": 3,
+              "date": "2025-09-15",
+              "time": "2025-09-15T15:00:00",
+              "tz": "Europe/Brussels"
+            }
+          ]
+        },
+        {
+          "date": "2025-09-18",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-bru",
+              "checkout": true,
+              "nights": 3,
+              "date": "2025-09-18",
+              "time": "2025-09-18T11:00:00",
+              "tz": "Europe/Brussels"
+            },
+            {
+              "type": "reservation",
+              "reservation_id": "9567"
+            },
+            {
+              "type": "stay",
+              "reservation_id": "hotel-lei",
+              "checkout": false,
+              "nights": 4,
+              "date": "2025-09-18",
+              "time": "2025-09-18T15:00:00",
+              "tz": "Europe/Amsterdam"
+            }
+          ]
+        },
+        {
+          "date": "2025-09-22",
+          "items": [
+            {
+              "type": "stay",
+              "reservation_id": "hotel-lei",
+              "checkout": true,
+              "nights": 4,
+              "date": "2025-09-22",
+              "time": "2025-09-22T11:00:00",
+              "tz": "Europe/Amsterdam"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "departure_from_hotel_city_does_not_delay_checkin",
+      "description": "An onward train departing from the hotel's city does not push that hotel's check-in past it.",
+      "reservations": [
+        {
+          "kind": "rail",
+          "title": "B",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T20:00:00",
+          "start_tz": null,
+          "end_local": "2027-03-05T22:00:00",
+          "end_tz": null,
+          "start_location": "Lyon",
+          "end_location": "Marseille",
+          "address": null,
+          "city": "Marseille",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "B",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "lodging",
+          "title": "Hotel",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T15:00:00",
+          "start_tz": null,
+          "end_local": "2027-03-05T19:00:00",
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": "Lyon",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "hotel-lyon",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "rail",
+          "title": "A",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-03-05T10:00:00",
+          "start_tz": null,
+          "end_local": "2027-03-05T12:00:00",
+          "end_tz": null,
+          "start_location": "Paris",
+          "end_location": "Lyon",
+          "address": null,
+          "city": "Lyon",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "A",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2027-03-05",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "A"
+            },
+            {
+              "type": "stay",
+              "reservation_id": "hotel-lyon",
+              "checkout": false,
+              "nights": 0,
+              "date": "2027-03-05",
+              "time": "2027-03-05T15:00:00",
+              "tz": null
+            },
+            {
+              "type": "reservation",
+              "reservation_id": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rail_station_change_warning",
+      "description": "Trains changing stations in the same city via arrival city produce a Station change warning.",
+      "reservations": [
+        {
+          "kind": "rail",
+          "title": "ES9014",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-01-21T08:31:00",
+          "start_tz": null,
+          "end_local": "2027-01-21T11:47:00",
+          "end_tz": null,
+          "start_location": "London St Pancras",
+          "end_location": "Paris Gare du Nord",
+          "address": null,
+          "city": "Paris",
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "ES9014",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "rail",
+          "title": "TGV6201",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-01-21T13:40:00",
+          "start_tz": null,
+          "end_local": "2027-01-21T15:40:00",
+          "end_tz": null,
+          "start_location": "Paris Gare de Lyon",
+          "end_location": "Lyon Part-Dieu",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "TGV6201",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2027-01-21",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "rail",
+              "leg_ids": [
+                "ES9014",
+                "TGV6201"
+              ],
+              "summary": "2 trains",
+              "stops": [
+                "London St Pancras",
+                "Paris Gare du Nord/Paris Gare de Lyon",
+                "Lyon Part-Dieu"
+              ],
+              "duration_minutes": 429,
+              "duration_formatted": "7h 09m",
+              "connections": [
+                {
+                  "arrive": "Paris Gare du Nord",
+                  "depart": "Paris Gare de Lyon",
+                  "wait_minutes": 113,
+                  "wait_formatted": "1h 53m",
+                  "changes": true,
+                  "label": "Paris Gare du Nord/Paris Gare de Lyon",
+                  "where": "changing Paris Gare du Nord → Paris Gare de Lyon",
+                  "warning": "Station change: Paris Gare du Nord → Paris Gare de Lyon, 1h 53m to make it"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mixed_rail_to_flight_transfer",
+      "description": "Rail arriving at London St Pancras connecting to flight from London (LHR) forms a mixed '2 segments' transfer.",
+      "reservations": [
+        {
+          "kind": "rail",
+          "title": "ES9014",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-01-21T08:31:00",
+          "start_tz": null,
+          "end_local": "2027-01-21T11:47:00",
+          "end_tz": null,
+          "start_location": "Paris Gare du Nord",
+          "end_location": "London St Pancras",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "ES9014",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "BA117",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-01-21T16:00:00",
+          "start_tz": null,
+          "end_local": "2027-01-21T19:00:00",
+          "end_tz": null,
+          "start_location": "London (LHR)",
+          "end_location": "New York (JFK)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "BA117",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2027-01-21",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "rail",
+              "leg_ids": [
+                "ES9014",
+                "BA117"
+              ],
+              "summary": "2 segments",
+              "stops": [
+                "Paris Gare du Nord",
+                "London St Pancras/LHR",
+                "JFK"
+              ],
+              "duration_minutes": 629,
+              "duration_formatted": "10h 29m",
+              "connections": [
+                {
+                  "arrive": "London St Pancras",
+                  "depart": "LHR",
+                  "wait_minutes": 253,
+                  "wait_formatted": "4h 13m",
+                  "changes": true,
+                  "label": "London St Pancras/LHR",
+                  "where": "changing London St Pancras → LHR",
+                  "warning": "Transfer: London St Pancras → LHR, 4h 13m to make it"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "connecting_ferries",
+      "description": "Connecting ferry crossings form a '2 ferries' journey.",
+      "reservations": [
+        {
+          "kind": "ferry",
+          "title": "Calais",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-06-01T09:00:00",
+          "start_tz": null,
+          "end_local": "2027-06-01T10:30:00",
+          "end_tz": null,
+          "start_location": "Dover",
+          "end_location": "Calais",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "Calais",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "ferry",
+          "title": "Bastia",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2027-06-01T20:00:00",
+          "start_tz": null,
+          "end_local": "2027-06-02T08:00:00",
+          "end_tz": null,
+          "start_location": "Calais",
+          "end_location": "Bastia",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "Bastia",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2027-06-01",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "ferry",
+              "leg_ids": [
+                "Calais",
+                "Bastia"
+              ],
+              "summary": "2 ferries",
+              "stops": [
+                "Dover",
+                "Calais",
+                "Bastia"
+              ],
+              "duration_minutes": 1380,
+              "duration_formatted": "23h 00m",
+              "connections": [
+                {
+                  "arrive": "Calais",
+                  "depart": "Calais",
+                  "wait_minutes": 570,
+                  "wait_formatted": "9h 30m",
+                  "changes": false,
+                  "label": "Calais",
+                  "where": "in Calais",
+                  "warning": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "items_around_journey",
+      "description": "Non-transport items on subsequent days stay in order around a multi-day journey.",
+      "reservations": [
+        {
+          "kind": "restaurant",
+          "title": "Dinner",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-02T22:30:00",
+          "start_tz": null,
+          "end_local": null,
+          "end_tz": null,
+          "start_location": null,
+          "end_location": null,
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "dinner",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "VN773",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-02T09:45:00",
+          "start_tz": "Asia/Ho_Chi_Minh",
+          "end_local": "2026-12-02T21:20:00",
+          "end_tz": "Australia/Sydney",
+          "start_location": "Ho Chi Minh City (SGN)",
+          "end_location": "Sydney (SYD)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN773",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        },
+        {
+          "kind": "flight",
+          "title": "VN50",
+          "provider": null,
+          "confirmation_code": null,
+          "start_local": "2026-12-01T11:00:00",
+          "start_tz": "Europe/London",
+          "end_local": "2026-12-02T06:30:00",
+          "end_tz": "Asia/Ho_Chi_Minh",
+          "start_location": "London (LHR)",
+          "end_location": "Ho Chi Minh City (SGN)",
+          "address": null,
+          "city": null,
+          "service_number": null,
+          "seat": null,
+          "travelers": [],
+          "notes": null,
+          "id": "VN50",
+          "country_code": null,
+          "source_ingest_id": null,
+          "source_run_id": null,
+          "edited_fields": [],
+          "added_by": null
+        }
+      ],
+      "expected_days": [
+        {
+          "date": "2026-12-01",
+          "items": [
+            {
+              "type": "journey",
+              "kind": "flight",
+              "leg_ids": [
+                "VN50",
+                "VN773"
+              ],
+              "summary": "2 flights",
+              "stops": [
+                "LHR",
+                "SGN",
+                "SYD"
+              ],
+              "duration_minutes": 1400,
+              "duration_formatted": "23h 20m",
+              "connections": [
+                {
+                  "arrive": "SGN",
+                  "depart": "SGN",
+                  "wait_minutes": 195,
+                  "wait_formatted": "3h 15m",
+                  "changes": false,
+                  "label": "SGN",
+                  "where": "in SGN",
+                  "warning": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "items": [
+            {
+              "type": "reservation",
+              "reservation_id": "dinner"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

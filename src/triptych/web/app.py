@@ -37,10 +37,11 @@ from triptych.models import (
 )
 from triptych.services import ingest as ingest_svc
 from triptych.services import reprocess as reprocess_svc
-from triptych.web import account, csp, links, live, login, ratelimit, signup_pages, trips
+from triptych.web import account, api, csp, links, live, login, ratelimit, signup_pages, trips
 from triptych.web import inbound as inbound_routes
 from triptych.web.assets import STATIC, Static
 from triptych.web.deps import (
+    ApiError,
     AppState,
     CanView,
     Client,
@@ -79,6 +80,8 @@ app.include_router(account.router)
 app.include_router(login.router)
 app.include_router(signup_pages.router)
 app.include_router(inbound_routes.router)
+app.include_router(api.aasa_router)
+app.include_router(api.router)
 
 
 @app.middleware("http")
@@ -125,6 +128,11 @@ async def strict_transport(request: Request, call_next: RequestResponseEndpoint)
 @app.exception_handler(auth.AuthError)
 async def auth_error(request: Request, e: auth.AuthError) -> Response:
     return JSONResponse({"error": str(e)}, status_code=400)
+
+
+@app.exception_handler(ApiError)
+async def api_error(request: Request, e: ApiError) -> Response:
+    return JSONResponse({"error": e.error}, status_code=e.status_code, headers=e.headers)
 
 
 def feed_token(user_id: str) -> str:

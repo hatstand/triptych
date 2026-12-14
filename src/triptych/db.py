@@ -22,7 +22,7 @@ from psycopg.errors import UniqueViolation
 from psycopg.rows import class_row, dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from triptych import enrich, grouping
 from triptych.config import settings
@@ -1102,6 +1102,106 @@ async def edit_reservation(
         return await _stored(conn, [trip_id])
 
 
+def _apply_reservation_patch(
+    current: Reservation, patch: dict[str, Any]
+) -> tuple[ReservationFields, list[LiteralString]]:
+    """Merge only explicitly-provided `patch` fields onto `current`, validate the merged row, and
+    return `(merged_fields, changed_field_names)`. Raises `restate.TerminalError(400)` on invalid
+    field names, values, timezones, or end < start."""
+    unknown = set(patch) - set(EDITABLE)
+    if unknown:
+        raise restate.TerminalError(
+            f"unknown reservation fields: {', '.join(sorted(unknown))}", status_code=400
+        )
+
+    merged: dict[str, Any] = current.model_dump(include=set(EDITABLE))
+    for key, val in patch.items():
+        if key == "travelers":
+            if val is None:
+                merged[key] = []
+            elif isinstance(val, list):
+                merged[key] = [str(item).strip() for item in val if str(item).strip()]
+            else:
+                raise restate.TerminalError("travelers must be a list of strings", status_code=400)
+        elif key in ("kind", "start_local"):
+            if val is None:
+                raise restate.TerminalError(f"{key} cannot be null", status_code=400)
+            merged[key] = val
+        elif key == "title":
+            if not isinstance(val, str) or not val.strip():
+                raise restate.TerminalError("title cannot be blank", status_code=400)
+            merged[key] = val.strip()
+        elif isinstance(val, str):
+            merged[key] = val.strip() or None
+        else:
+            merged[key] = val
+
+    try:
+        fields = ReservationFields.model_validate(merged)
+    except ValidationError as e:
+        raise restate.TerminalError(str(e.errors()[0]["msg"]), status_code=400) from e
+
+    for tz_field in ("start_tz", "end_tz"):
+        tz_val = getattr(fields, tz_field)
+        if tz_val is not None and enrich.valid_tz(tz_val) is None:
+            raise restate.TerminalError(
+                f"{tz_val} isn't a timezone we know, like Europe/Lisbon", status_code=400
+            )
+
+    if fields.end_local is not None:
+        start_dt: datetime | None = fields.start_local
+        end_dt: datetime | None = fields.end_local
+        if fields.start_tz and fields.end_tz:
+            start_dt = enrich.to_utc(fields.start_local, fields.start_tz)
+            end_dt = enrich.to_utc(fields.end_local, fields.end_tz)
+        elif fields.start_tz or fields.end_tz:
+            start_dt = end_dt = None
+        if start_dt is not None and end_dt is not None and end_dt < start_dt:
+            raise restate.TerminalError("it ends before it starts", status_code=400)
+
+    changed: list[LiteralString] = [
+        f for f in EDITABLE if f in patch and getattr(fields, f) != getattr(current, f)
+    ]
+    return fields, changed
+
+
+async def patch_reservation(
+    owner: str, trip_id: str, reservation_id: str, patch: dict[str, Any]
+) -> Filed | None:
+    """Partially update a reservation, merging only fields present in `patch` onto the stored row
+    and adding only actually changed fields to `edited_fields`."""
+    async with connection() as conn, conn.transaction():
+        await _owned(conn, owner, trip_id)
+        async with conn.cursor(row_factory=class_row(Reservation)) as cur:
+            await cur.execute(
+                f"SELECT {RESERVATION_COLUMNS} FROM reservation WHERE id = %s AND trip_id = %s",
+                (reservation_id, trip_id),
+            )
+            r = await cur.fetchone()
+        if r is None:
+            raise restate.TerminalError("reservation not found", status_code=404)
+        fields, changed = _apply_reservation_patch(r, patch)
+        if not changed:
+            return None
+        values = fields.model_dump(include=set(changed))
+        if "kind" in values:
+            values["kind"] = fields.kind.value
+        setting: list[LiteralString] = list(changed)
+        if "city" in changed:
+            setting.append("country_code")
+            values["country_code"] = None
+        await conn.execute(
+            f"""UPDATE reservation SET {", ".join(f"{f} = %({f})s" for f in setting)},
+                    edited_fields = %(edited)s
+                WHERE id = %(id)s""",
+            {**values, "edited": sorted({*r.edited_fields, *changed}), "id": reservation_id},
+        )
+        await _fill_timezones(conn, trip_id)
+        await _retitle(conn, trip_id)
+        await _changed(conn, owner)
+        return await _stored(conn, [trip_id])
+
+
 async def add_reservation(
     owner: str,
     trip_id: str,
@@ -1227,9 +1327,20 @@ async def add_notification(owner: str, n: Notification) -> None:
         await _changed(conn, owner)
 
 
-async def dismiss_notifications(owner: str) -> None:
+async def dismiss_notifications(owner: str, up_to: datetime | None = None) -> None:
     async with connection() as conn, conn.transaction():
-        await conn.execute("DELETE FROM notification WHERE owner = %s", (owner,))
+        if up_to is not None:
+            # Postgres stores microsecond timestamps while mobile JSON/Date round-trips can
+            # truncate or drift by up to 1 ms via IEEE-754 float conversion.
+            await conn.execute(
+                """DELETE FROM notification
+                   WHERE owner = %s
+                     AND date_trunc('milliseconds', at)
+                         <= date_trunc('milliseconds', %s) + interval '1 millisecond'""",
+                (owner, up_to),
+            )
+        else:
+            await conn.execute("DELETE FROM notification WHERE owner = %s", (owner,))
         await _changed(conn, owner)
 
 
@@ -1565,6 +1676,180 @@ async def feed_trips(user_id: str) -> list[tuple[Trip, Role]]:
     return list(trips.values())
 
 
+class SyncMemberRow(BaseModel):
+    email: str
+    role: Role
+    accepted: bool
+
+
+class SyncLinkRow(BaseModel):
+    id: str
+    label: str | None
+    created_at: datetime
+    expires_at: datetime | None
+    last_used_at: datetime | None
+
+
+class SyncTripRecord(BaseModel):
+    """One owned or accepted shared trip loaded in a single batched /api/v1/sync read."""
+
+    trip: Trip
+    role: Role
+    shared_by: str | None = None
+    in_feed: bool | None = None
+    added_by: dict[str, str] = Field(default_factory=dict)
+    sources: list[TripSource] = Field(default_factory=list)
+    members: list[SyncMemberRow] = Field(default_factory=list)
+    links: list[SyncLinkRow] = Field(default_factory=list)
+
+
+async def sync_trips_bundle(user_id: str) -> list[SyncTripRecord]:
+    """Load every owned and accepted shared trip for `user_id` with reservations, sources, members,
+    share links, and primary emails in O(1) batched queries on a single database connection."""
+    async with connection() as conn:
+        async with conn.cursor(row_factory=dict_row) as dcur:
+            await dcur.execute(
+                f"""SELECT t.id::text AS id, t.owner::text AS owner, t.name, t.destination,
+                           coalesce(m.role, 'owner') AS role,
+                           CASE WHEN t.owner = %(u)s THEN NULL ELSE m.in_feed END AS in_feed,
+                           {PHOTO_COLUMNS}
+                    FROM trip t
+                    LEFT JOIN trip_member m ON m.trip_id = t.id AND m.user_id = %(u)s
+                    {PHOTO_JOIN}
+                    WHERE t.owner = %(u)s OR m.user_id IS NOT NULL""",
+                {"u": user_id},
+            )
+            trip_rows = await dcur.fetchall()
+
+        if not trip_rows:
+            return []
+
+        trips_meta: dict[str, tuple[Trip, Role, bool | None]] = {}
+        for row in trip_rows:
+            photo = _photo(row)
+            role = Role(row["role"])
+            tid = row["id"]
+            t = Trip(
+                id=tid,
+                owner=row["owner"],
+                name=row["name"],
+                destination=row["destination"],
+                photo=photo,
+            )
+            trips_meta[tid] = (t, role, row["in_feed"])
+
+        all_trip_ids = list(trips_meta)
+        cur = await conn.execute(
+            f"""SELECT r.trip_id::text, {RESERVATION_COLUMNS}
+                FROM reservation r
+                WHERE r.trip_id = ANY(%s::uuid[])
+                ORDER BY r.start_local""",
+            (all_trip_ids,),
+        )
+        col_names = [d.name for d in cur.description or []][1:]
+        for res_row in await cur.fetchall():
+            trips_meta[res_row[0]][0].reservations.append(
+                Reservation(**dict(zip(col_names, res_row[1:], strict=True)))
+            )
+
+        # Keep only trips with at least one reservation, matching trip_summaries / shared_trip_summaries.
+        active = [(t, role, in_feed) for t, role, in_feed in trips_meta.values() if t.reservations]
+        if not active:
+            return []
+
+        owned_ids = [t.id for t, role, _ in active if role is Role.OWNER]
+        sources_by_trip: dict[str, list[TripSource]] = {}
+        members_by_trip: dict[str, list[SyncMemberRow]] = {}
+        links_by_trip: dict[str, list[SyncLinkRow]] = {}
+
+        if owned_ids:
+            cur = await conn.execute(
+                """SELECT trip_id, ingest_id, label
+                   FROM (
+                       SELECT DISTINCT ON (r.trip_id, i.ingest_id)
+                              r.trip_id::text AS trip_id, i.ingest_id, i.label, i.received_at
+                       FROM inbox_item i
+                       JOIN reservation r ON r.source_ingest_id = i.ingest_id
+                       WHERE i.owner = %s AND r.trip_id = ANY(%s::uuid[])
+                       ORDER BY r.trip_id, i.ingest_id, i.received_at DESC
+                   ) s
+                   ORDER BY received_at DESC, ingest_id""",
+                (user_id, owned_ids),
+            )
+            for tid, ingest_id, label in await cur.fetchall():
+                sources_by_trip.setdefault(tid, []).append(TripSource(ingest_id=ingest_id, label=label))
+
+            cur = await conn.execute(
+                """SELECT m.trip_id::text, m.email, m.role, m.user_id IS NOT NULL
+                   FROM trip_member m
+                   WHERE m.trip_id = ANY(%s::uuid[])
+                   ORDER BY m.created_at""",
+                (owned_ids,),
+            )
+            for tid, email, m_role, accepted in await cur.fetchall():
+                members_by_trip.setdefault(tid, []).append(
+                    SyncMemberRow(email=email, role=Role(m_role), accepted=accepted)
+                )
+
+            cur = await conn.execute(
+                """SELECT l.trip_id::text, l.id::text, l.label, l.created_at, l.expires_at, l.last_used_at
+                   FROM share_link l
+                   WHERE l.trip_id = ANY(%s::uuid[]) AND (l.expires_at IS NULL OR l.expires_at > now())
+                   ORDER BY l.created_at""",
+                (owned_ids,),
+            )
+            for tid, lid, label, created_at, expires_at, last_used_at in await cur.fetchall():
+                links_by_trip.setdefault(tid, []).append(
+                    SyncLinkRow(
+                        id=lid,
+                        label=label,
+                        created_at=created_at,
+                        expires_at=expires_at,
+                        last_used_at=last_used_at,
+                    )
+                )
+
+        needed_users = sorted(
+            {
+                *(t.owner for t, role, _ in active if role is not Role.OWNER),
+                *(r.added_by for t, _, _ in active for r in t.reservations if r.added_by),
+            }
+        )
+        emails: dict[str, str] = {}
+        if needed_users:
+            cur = await conn.execute(
+                """SELECT DISTINCT ON (user_id) user_id::text, email
+                   FROM user_email
+                   WHERE user_id = ANY(%s::uuid[])
+                   ORDER BY user_id, created_at, email""",
+                (needed_users,),
+            )
+            emails = dict(await cur.fetchall())
+
+    # Owned trips first (soonest first), then shared trips (soonest first).
+    active.sort(
+        key=lambda item: (0 if item[1] is Role.OWNER else 1, item[0].summary().start_date, item[0].id)
+    )
+
+    records: list[SyncTripRecord] = []
+    for t, role, in_feed in active:
+        owns = role is Role.OWNER
+        editors = sorted({r.added_by for r in t.reservations if r.added_by})
+        records.append(
+            SyncTripRecord(
+                trip=t,
+                role=role,
+                shared_by=None if owns else emails.get(t.owner),
+                in_feed=None if owns else bool(in_feed),
+                added_by={e: emails.get(e) or "someone" for e in editors},
+                sources=sources_by_trip.get(t.id, []) if owns else [],
+                members=members_by_trip.get(t.id, []) if owns else [],
+                links=links_by_trip.get(t.id, []) if owns else [],
+            )
+        )
+    return records
+
+
 async def inbox(owner: str, limit: int = 10) -> list[InboxItem]:
     async with connection() as conn, conn.cursor(row_factory=class_row(InboxItem)) as cur:
         await cur.execute(
@@ -1574,6 +1859,23 @@ async def inbox(owner: str, limit: int = 10) -> list[InboxItem]:
                           AS reclassifiable
                FROM inbox_item WHERE owner = %s ORDER BY received_at DESC LIMIT %s""",
             (owner, limit),
+        )
+        return await cur.fetchall()
+
+
+async def inbox_items_by_ids(owner: str, ingest_ids: list[str]) -> list[InboxItem]:
+    if not ingest_ids:
+        return []
+    async with connection() as conn, conn.cursor(row_factory=class_row(InboxItem)) as cur:
+        await cur.execute(
+            """SELECT ingest_id, source, label, received_at, state, message,
+                      ARRAY(SELECT x::text FROM unnest(trip_ids) x) AS trip_ids,
+                      state = 'no_travel' AND input_id IS NOT NULL AND reclassified_at IS NULL
+                          AS reclassifiable
+               FROM inbox_item
+               WHERE ingest_id = ANY(%s) AND owner = %s
+               ORDER BY received_at DESC, ingest_id""",
+            (ingest_ids, owner),
         )
         return await cur.fetchall()
 

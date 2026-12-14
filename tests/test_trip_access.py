@@ -42,6 +42,24 @@ NEEDS: dict[tuple[str, str], Role | None] = {
     # Invitees have no access until they accept.
     ("POST", "/trips/{trip_id}/accept"): None,
     ("POST", "/trips/{trip_id}/decline"): None,
+    # Mobile JSON API (/api/v1/trips/{trip_id})
+    ("GET", "/api/v1/trips/{trip_id}"): Role.VIEW,
+    ("GET", "/api/v1/trips/{trip_id}/photo"): Role.VIEW,
+    ("POST", "/api/v1/trips/{trip_id}/rename"): Role.EDIT,
+    ("POST", "/api/v1/trips/{trip_id}/merge"): Role.OWNER,
+    ("DELETE", "/api/v1/trips/{trip_id}"): Role.OWNER,
+    ("POST", "/api/v1/trips/{trip_id}/reservations"): Role.EDIT,
+    ("PATCH", "/api/v1/trips/{trip_id}/reservations/{reservation_id}"): Role.EDIT,
+    ("DELETE", "/api/v1/trips/{trip_id}/reservations/{reservation_id}"): Role.EDIT,
+    ("POST", "/api/v1/trips/{trip_id}/ask"): Role.VIEW,
+    ("POST", "/api/v1/trips/{trip_id}/members"): Role.OWNER,
+    ("POST", "/api/v1/trips/{trip_id}/members/remove"): Role.OWNER,
+    ("POST", "/api/v1/trips/{trip_id}/links"): Role.OWNER,
+    ("DELETE", "/api/v1/trips/{trip_id}/links/{link_id}"): Role.OWNER,
+    ("POST", "/api/v1/trips/{trip_id}/leave"): Role.VIEW,
+    ("PUT", "/api/v1/trips/{trip_id}/feed"): Role.VIEW,
+    ("POST", "/api/v1/trips/{trip_id}/accept"): None,
+    ("POST", "/api/v1/trips/{trip_id}/decline"): None,
 }
 
 
@@ -49,7 +67,10 @@ def needed(route: APIRoute) -> Role | None:
     """The role a route's trip_access dependency asks for, if it has one."""
     for dep in route.dependant.dependencies:
         call: Any = dep.call
-        if call is not None and call.__qualname__ == "trip_access.<locals>.check":
+        if call is not None and call.__qualname__ in (
+            "trip_access.<locals>.check",
+            "api_trip_access.<locals>.check",
+        ):
             return call.__closure__[0].cell_contents
     return None
 

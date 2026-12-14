@@ -15,6 +15,7 @@ from triptych.models import (
     FileRequest,
     FileResult,
     MergeTrips,
+    PatchReservation,
     ReconcileRequest,
     RemoveReservation,
     RenameTrip,
@@ -101,6 +102,27 @@ async def edit_reservation(ctx: restate.ObjectContext, req: EditReservation) -> 
         # A new time is a new reminder; the old one finds the time changed and does nothing.
         await reminders.schedule(ctx, ctx.key(), filed.reservations)
         # A new city can move the trip's destination.
+        await place_photo.request(ctx, filed.trip_ids)
+        edited = next(
+            (f.reservation for f in filed.reservations if f.reservation.id == req.reservation_id), None
+        )
+        if edited and edited.source_ingest_id:
+            corrected(ctx, edited.source_ingest_id)
+
+
+@user.handler()
+async def patch_reservation(ctx: restate.ObjectContext, req: PatchReservation) -> None:
+    filed = await ctx.run_typed(
+        "patch reservation",
+        db.patch_reservation,
+        restate.RunOptions[db.Filed | None](),
+        ctx.key(),
+        req.trip_id,
+        req.reservation_id,
+        req.patch,
+    )
+    if filed is not None:
+        await reminders.schedule(ctx, ctx.key(), filed.reservations)
         await place_photo.request(ctx, filed.trip_ids)
         edited = next(
             (f.reservation for f in filed.reservations if f.reservation.id == req.reservation_id), None

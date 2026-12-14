@@ -59,6 +59,9 @@ class Settings:
     # Who may sign up at /signup (signup.py): nobody, everyone once an admin approves them, or
     # everyone. Admin invites work whatever this says.
     signups: Signups
+    # Apple App IDs (<TeamID>.<BundleID>) served at /.well-known/apple-app-site-association for
+    # self-hosted deployments where WEBAUTHN_RP_ID matches the UI host.
+    apple_app_ids: tuple[str, ...] = ()
 
     @property
     def secure_cookies(self) -> bool:
@@ -124,6 +127,7 @@ def load() -> Settings:
         inputs_master_keyset=env("INPUTS_MASTER_KEYSET") or None,
         evals_bucket=env("EVALS_BUCKET") or None,
         code_version=env("CODE_VERSION", "dev"),
+        apple_app_ids=tuple(a.strip() for a in env("APPLE_APP_IDS", "").split(",") if a.strip()),
     )
 
 
