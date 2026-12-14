@@ -1,0 +1,169 @@
+name: Triptych
+options:
+  bundleIdPrefix: com.davidsansome
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: 7B2GP77Y4A
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    GENERATE_INFOPLIST_FILE: NO
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
+      WEBCREDENTIALS_MODE_SUFFIX: "?mode=developer"
+    Release:
+      WEBCREDENTIALS_MODE_SUFFIX: ""
+
+targets:
+  TriptychCore:
+    type: framework
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TriptychCore
+        excludes:
+          - "Resources/**"
+      - path: TriptychCore/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidsansome.triptych.core
+        GENERATE_INFOPLIST_FILE: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        DEFINES_MODULE: YES
+        INSTALL_PATH: "@rpath"
+        DYLIB_INSTALL_NAME_BASE: "@rpath"
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@loader_path/Frameworks"
+    dependencies:
+      - sdk: libsqlite3.tbd
+
+  TriptychApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TriptychApp
+        optional: true
+        excludes:
+          - "**/*.entitlements"
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidsansome.triptych
+        INFOPLIST_FILE: TriptychApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TriptychApp/TriptychApp.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+    dependencies:
+      - target: TriptychCore
+        embed: true
+      - target: TriptychShareExtension
+        embed: true
+
+  TriptychShareExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TriptychShareExtension
+        optional: true
+        excludes:
+          - "**/*.entitlements"
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidsansome.triptych.share
+        INFOPLIST_FILE: TriptychShareExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TriptychShareExtension/TriptychShareExtension.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+    dependencies:
+      - target: TriptychCore
+        embed: false
+
+  TriptychCoreTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TriptychCoreTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidsansome.triptych.core.tests
+        GENERATE_INFOPLIST_FILE: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@loader_path/Frameworks"
+    dependencies:
+      - target: TriptychCore
+        embed: true
+
+  TriptychUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TriptychUITests
+        optional: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidsansome.triptych.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TriptychApp
+    dependencies:
+      - target: TriptychApp
+
+schemes:
+  TriptychCore:
+    build:
+      targets:
+        TriptychCore: all
+        TriptychCoreTests: [test]
+    test:
+      config: Debug
+      targets:
+        - name: TriptychCoreTests
+          parallelizable: false
+
+  TriptychApp:
+    build:
+      targets:
+        TriptychCore: all
+        TriptychShareExtension: all
+        TriptychApp: all
+        TriptychCoreTests: [test]
+        TriptychUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: TriptychCoreTests
+          parallelizable: false
+        - name: TriptychUITests
+          parallelizable: false
+    archive:
+      config: Release
