@@ -30,7 +30,6 @@ from triptych.models import (
     ParsedDocument,
     ReconcileRequest,
     ReprocessRequest,
-    Reservation,
 )
 from triptych.services import eval_share
 from triptych.services.llm_service import GPU_SCOPE, limit_key, record_run
@@ -94,11 +93,14 @@ async def run(ctx: restate.WorkflowContext, req: ReprocessRequest) -> None:
         else:
             raise restate.TerminalError("give a model to extract with, or a run to re-derive from")
 
-        candidates: list[Reservation] = []
-        for x in extraction.reservations:
-            r = enrich.normalise(x, reservation_id=str(ctx.uuid()), ingest_id=req.ingest_id, run_id=run_id)
-            if r is not None:
-                candidates.append(r)
+        # An answer with nothing readable in it would otherwise reconcile the ingest to no
+        # reservations at all, deleting the ones it has.
+        try:
+            candidates = enrich.normalise_found(
+                extraction.reservations, lambda: str(ctx.uuid()), ingest_id=req.ingest_id, run_id=run_id
+            )
+        except enrich.NothingReadable as e:
+            raise restate.TerminalError(str(e)) from e
         if req.mode == "apply":
             rec = await ctx.object_call(
                 reconcile,

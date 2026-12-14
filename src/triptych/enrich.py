@@ -1,12 +1,16 @@
 """Deterministic clean-up of LLM output: parse times, resolve airports to cities and timezones."""
 
+import logging
 import re
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from triptych import places
 from triptych.journeys import iata_of
 from triptych.models import ExtractedReservation, Kind, Reservation
+
+log = logging.getLogger("triptych.enrich")
 
 TRANSPORT = (Kind.FLIGHT, Kind.RAIL, Kind.FERRY)
 CODED = (Kind.FLIGHT, Kind.RAIL)
@@ -124,6 +128,40 @@ def normalise(
         source_ingest_id=ingest_id,
         source_run_id=run_id,
     )
+
+
+class NothingReadable(ValueError):
+    """The model found reservations, but normalise() could read none of them."""
+
+
+def normalise_found(
+    found: list[ExtractedReservation],
+    new_id: Callable[[], str],
+    *,
+    ingest_id: str,
+    run_id: str | None = None,
+) -> list[Reservation]:
+    """normalise() each reservation the model found, logging any it has to drop (`new_id` names
+    each one, in order). Raises NothingReadable when it found some and every one was dropped:
+    that's a broken answer, not a document with no travel in it. A Trip.com hotel booking once
+    came back as a single "flight" with every field, times too, set to "hotel-self-cancel"."""
+    kept: list[Reservation] = []
+    for x in found:
+        r = normalise(x, reservation_id=new_id(), ingest_id=ingest_id, run_id=run_id)
+        if r is None:
+            log.warning(
+                "ingest %s: dropped %s %r: unreadable start_local %r",
+                ingest_id, x.kind.value, x.title, x.start_local,
+            )  # fmt: skip
+        else:
+            kept.append(r)
+    if found and not kept:
+        n = len(found)
+        raise NothingReadable(
+            f"The model found {n} reservation{'s' * (n != 1)} but none had a start time that could be "
+            "read, so its answer was not used."
+        )
+    return kept
 
 
 STILL_THERE = timedelta(days=1)

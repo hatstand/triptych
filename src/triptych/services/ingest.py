@@ -126,12 +126,12 @@ async def run(ctx: restate.WorkflowContext, req: IngestRequest) -> InboxItem:
             settings.llm_model, "ingest", extraction, None, shown,
         )  # fmt: skip
 
-        reservations = [
-            r
-            for x in extraction.reservations
-            if (r := enrich.normalise(x, reservation_id=str(ctx.uuid()), ingest_id=ctx.key(), run_id=run_id))
-            is not None
-        ]
+        try:
+            reservations = enrich.normalise_found(
+                extraction.reservations, lambda: str(ctx.uuid()), ingest_id=ctx.key(), run_id=run_id
+            )
+        except enrich.NothingReadable as e:
+            raise restate.TerminalError(str(e)) from e
         if not reservations:
             await publish(state="no_travel", message="No travel reservations found in this document.")
         else:

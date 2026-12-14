@@ -184,6 +184,35 @@ def test_normalise_rejects_unparseable_time_and_bad_tz() -> None:
     assert r is not None and r.start_tz is None
 
 
+def test_normalise_found_drops_unreadable_and_keeps_the_rest(caplog: pytest.LogCaptureFixture) -> None:
+    good = ExtractedReservation(kind=Kind.LODGING, title="Hotel Mermaid", start_local="2027-02-03T14:00")
+    bad = ExtractedReservation(kind=Kind.OTHER, title="?", start_local="sometime next week")
+    ids = iter(["r1", "r2"])
+    rs = enrich.normalise_found([bad, good], lambda: next(ids), ingest_id="i")
+    assert [(r.id, r.title) for r in rs] == [("r2", "Hotel Mermaid")]
+    assert "sometime next week" in caplog.text
+
+
+def test_normalise_found_with_nothing_found_is_no_travel() -> None:
+    assert enrich.normalise_found([], lambda: "r", ingest_id="i") == []
+
+
+def test_normalise_found_refuses_an_answer_with_nothing_readable() -> None:
+    # What gemma4:26b-a4b-it-qat once made of a Trip.com hotel booking.
+    junk = ExtractedReservation(
+        kind=Kind.FLIGHT,
+        title="hotel-self-cancel",
+        provider="Trip.com",
+        start_local="hotel-self-cancel",
+        end_local="hotel-self-cancel",
+        start_location="hotel-self-cancel",
+        end_location="hotel-self-cancel",
+        travelers=["hotel-self-cancel"],
+    )
+    with pytest.raises(enrich.NothingReadable, match="found 1 reservation but none"):
+        enrich.normalise_found([junk], lambda: "r", ingest_id="i")
+
+
 def test_ical_export() -> None:
     x = ExtractedReservation(
         kind=Kind.LODGING,
