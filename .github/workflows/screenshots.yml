@@ -7,8 +7,26 @@ name: Screenshots
 
 on:
   pull_request:
+    paths:
+      - src/**
+      - frontend/**
+      - db/**
+      - pyproject.toml
+      - uv.lock
+      - scripts/screenshots.py
+      - scripts/post_screenshots.sh
+      - .github/workflows/screenshots.yml
   push:
     branches: [main]
+    paths:
+      - src/**
+      - frontend/**
+      - db/**
+      - pyproject.toml
+      - uv.lock
+      - scripts/screenshots.py
+      - scripts/post_screenshots.sh
+      - .github/workflows/screenshots.yml
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

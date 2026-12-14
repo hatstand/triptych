@@ -6,6 +6,21 @@ name: Tilt
 
 on:
   pull_request:
+    paths:
+      - Tiltfile
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - compose/**
+      - src/**
+      - tests/**
+      - frontend/**
+      - db/**
+      - scripts/**
+      - samples/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/tilt.yml
   workflow_dispatch:
 
 concurrency:
