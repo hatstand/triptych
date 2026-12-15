@@ -35,6 +35,7 @@ public final class TriptychStore {
     public let serverURLStore: ServerURLStore
     public let stager: ShareUploadStager
     public let perfMonitor: PerfMonitor
+    public let dateProvider: DateProvider
     public let backgroundUploadReattacher: ShareBackgroundUploadReattacher
 
     public init(
@@ -47,6 +48,7 @@ public final class TriptychStore {
         imagePipeline: ImagePipeline = .shared,
         timelineEngine: TimelineEngine = .shared,
         perfMonitor: PerfMonitor = .shared,
+        dateProvider: DateProvider = SystemDateProvider(),
         backgroundTaskHook: BackgroundTaskHook? = nil
     ) {
         let initialURL = serverURLStore.currentURL
@@ -71,6 +73,7 @@ public final class TriptychStore {
         self.serverURLStore = serverURLStore
         self.stager = stager
         self.perfMonitor = perfMonitor
+        self.dateProvider = dateProvider
         self.perfSnapshot = perfMonitor.snapshot()
         self.backgroundUploadReattacher = ShareBackgroundUploadReattacher { uploadId in
             Task { await engine.markBackgroundUploadCompleted(uploadId: uploadId) }
@@ -136,7 +139,8 @@ public final class TriptychStore {
 
         let autoOpenTrip = OngoingTripPolicy.tripToAutoReopen(
             lastViewedTripId: cached.appState.lastViewedTripId,
-            trips: cached.trips
+            trips: cached.trips,
+            now: dateProvider.now
         )
         if autoOpenTrip != nil {
             perfMonitor.record(category: .ongoingTripAutoOpen, durationMs: 0, detail: autoOpenTrip?.trip.id)
@@ -585,6 +589,36 @@ public final class TriptychStore {
     public func refreshPerfSnapshot() {
         perfSnapshot = perfMonitor.snapshot()
     }
+
+    #if DEBUG
+    /// Populates observable state synchronously in memory for deterministic snapshot & UI tests
+    /// without starting network monitoring, SSE streams, or disk SQLite I/O.
+    public func seedStateForTesting(
+        isLoaded: Bool = true,
+        authState: AuthState,
+        trips: [TripEnvelope] = [],
+        invites: [TripInvite] = [],
+        inbox: [InboxItem] = [],
+        notifications: [AppNotification] = [],
+        syncStatus: SyncStatusSnapshot = SyncStatusSnapshot(isOnline: true, isSyncing: false),
+        inboundAddress: String? = nil,
+        evalSharingAvailable: Bool = false,
+        lastViewedTripId: String? = nil,
+        accountInfo: AccountInfo? = nil
+    ) {
+        self.isLoaded = isLoaded
+        self.authState = authState
+        self.trips = trips
+        self.invites = invites
+        self.inbox = inbox
+        self.notifications = notifications
+        self.syncStatus = syncStatus
+        self.inboundAddress = inboundAddress
+        self.evalSharingAvailable = evalSharingAvailable
+        self.lastViewedTripId = lastViewedTripId
+        self.accountInfo = accountInfo
+    }
+    #endif
 
     // MARK: - Internal
 

@@ -64,9 +64,10 @@ public enum TriptychFormatters {
     }
 
     /// Formats a `Date` into `d MMM HH:mm` (for alerts / timestamps).
-    public static func alertTimestamp(_ date: Date) -> String {
+    public static func alertTimestamp(_ date: Date, timeZone: TimeZone = .current) -> String {
         let fmt = DateFormatter()
         fmt.locale = Locale(identifier: "en_GB")
+        fmt.timeZone = timeZone
         fmt.dateFormat = "d MMM HH:mm"
         return fmt.string(from: date)
     }
@@ -82,9 +83,10 @@ public enum TriptychFormatters {
     }
 
     /// Formats a `Date` into `d MMM yyyy` (for passkeys / senders).
-    public static func shortDate(_ date: Date) -> String {
+    public static func shortDate(_ date: Date, timeZone: TimeZone = .current) -> String {
         let fmt = DateFormatter()
         fmt.locale = Locale(identifier: "en_GB")
+        fmt.timeZone = timeZone
         fmt.dateFormat = "d MMM yyyy"
         return fmt.string(from: date)
     }

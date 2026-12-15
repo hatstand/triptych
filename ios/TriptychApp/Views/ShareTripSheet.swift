@@ -194,14 +194,15 @@ public struct ShareTripSheet: View {
                             }
 
                             HStack(spacing: 4) {
-                                Text("Made \(TriptychFormatters.shortDate(link.createdAt))")
+                                let tz = model.store.dateProvider.timeZone
+                                Text("Made \(TriptychFormatters.shortDate(link.createdAt, timeZone: tz))")
                                 if let used = link.lastUsedAt {
-                                    Text("· opened \(TriptychFormatters.shortDate(used))")
+                                    Text("· opened \(TriptychFormatters.shortDate(used, timeZone: tz))")
                                 } else {
                                     Text("· not opened yet")
                                 }
                                 if let exp = link.expiresAt {
-                                    Text("· expires \(TriptychFormatters.shortDate(exp))")
+                                    Text("· expires \(TriptychFormatters.shortDate(exp, timeZone: tz))")
                                 }
                             }
                             .font(.system(size: 12))

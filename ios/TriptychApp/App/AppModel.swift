@@ -293,9 +293,9 @@ public final class AppModel {
     }
 
     #if DEBUG
-    /// Generates a crisp dusk-sky Tokyo Tower illustration PNG off-main-thread so DEBUG offline
-    /// verification displays realistic subject-cropped photos in both TripsList and TripDetail.
-    private nonisolated static func seedDemoHeroPhoto(into pipeline: ImagePipeline) async {
+    /// Generates a crisp dusk-sky Tokyo Tower illustration `CGImage` so DEBUG offline verification
+    /// and deterministic snapshot tests display realistic subject-cropped photos.
+    public nonisolated static func makeDemoHeroCGImage() -> CGImage? {
         let width = 960
         let height = 640
         let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -307,7 +307,7 @@ public final class AppModel {
             bytesPerRow: width * 4,
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return }
+        ) else { return nil }
 
         // Warm twilight gradient sky (coral dusk to deep indigo)
         let skyColors = [
@@ -378,7 +378,11 @@ public final class AppModel {
             }
         }
 
-        guard let cgImage = ctx.makeImage() else { return }
+        return ctx.makeImage()
+    }
+
+    private nonisolated static func seedDemoHeroPhoto(into pipeline: ImagePipeline) async {
+        guard let cgImage = makeDemoHeroCGImage() else { return }
         let uiImage = UIImage(cgImage: cgImage)
         guard let pngData = uiImage.pngData() else { return }
 

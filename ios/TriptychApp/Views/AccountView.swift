@@ -6,6 +6,7 @@ import TriptychCore
 /// and Sign Out with non-empty queue warning.
 public struct AccountView: View {
     @Bindable public var model: AppModel
+    public let skipInitialRefresh: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -18,8 +19,9 @@ public struct AccountView: View {
     @State private var showUnsyncedSignOutAlert: Bool = false
     @State private var showSignOutConfirm: Bool = false
 
-    public init(model: AppModel) {
+    public init(model: AppModel, skipInitialRefresh: Bool = false) {
         self.model = model
+        self.skipInitialRefresh = skipInitialRefresh
     }
 
     private var signedInEmail: String {
@@ -166,8 +168,9 @@ public struct AccountView: View {
                                     )
                                 }
                             }
-                            let lastUsed = pk.lastUsedAt.map { "last used \(TriptychFormatters.shortDate($0))" } ?? "never used"
-                            Text("Added \(TriptychFormatters.shortDate(pk.createdAt)) · \(lastUsed)")
+                            let tz = model.store.dateProvider.timeZone
+                            let lastUsed = pk.lastUsedAt.map { "last used \(TriptychFormatters.shortDate($0, timeZone: tz))" } ?? "never used"
+                            Text("Added \(TriptychFormatters.shortDate(pk.createdAt, timeZone: tz)) · \(lastUsed)")
                                 .font(.system(size: 12))
                                 .foregroundStyle(TriptychTheme.muted)
                         }
@@ -252,7 +255,7 @@ public struct AccountView: View {
                             Text(sender.email)
                                 .font(TriptychTheme.Typography.bodyBold)
                                 .foregroundStyle(TriptychTheme.ink)
-                            Text("Added \(TriptychFormatters.shortDate(sender.createdAt))\(sender.verifiedAt == nil ? " · awaiting first forwarded booking" : "")")
+                            Text("Added \(TriptychFormatters.shortDate(sender.createdAt, timeZone: model.store.dateProvider.timeZone))\(sender.verifiedAt == nil ? " · awaiting first forwarded booking" : "")")
                                 .font(.system(size: 12))
                                 .foregroundStyle(TriptychTheme.muted)
                         }
@@ -313,7 +316,7 @@ public struct AccountView: View {
                                 }
                             }
                         } else {
-                            Text("Waiting for verification email until \(TriptychFormatters.alertTimestamp(p.expiresAt))")
+                            Text("Waiting for verification email until \(TriptychFormatters.alertTimestamp(p.expiresAt, timeZone: model.store.dateProvider.timeZone))")
                                 .font(.system(size: 12))
                                 .foregroundStyle(TriptychTheme.muted)
                         }
@@ -367,7 +370,7 @@ public struct AccountView: View {
                 .foregroundStyle(TriptychTheme.muted)
 
             if let evalInfo {
-                Text("Sharing since \(TriptychFormatters.shortDate(evalInfo.since)) · \(evalInfo.copied) of \(evalInfo.total) copied.")
+                Text("Sharing since \(TriptychFormatters.shortDate(evalInfo.since, timeZone: model.store.dateProvider.timeZone)) · \(evalInfo.copied) of \(evalInfo.total) copied.")
                     .font(TriptychTheme.Typography.small)
                     .foregroundStyle(TriptychTheme.ink)
             }
@@ -444,7 +447,7 @@ public struct AccountView: View {
     // MARK: - Helpers
 
     private func refreshAccount() async {
-        guard isOnline else { return }
+        guard !skipInitialRefresh, isOnline else { return }
         isLoading = true
         defer { isLoading = false }
         _ = try? await model.store.loadAccountInfo()

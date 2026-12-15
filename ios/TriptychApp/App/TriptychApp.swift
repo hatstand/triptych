@@ -43,27 +43,39 @@ public struct TriptychApp: App {
         self._model = State(initialValue: AppModel.shared)
     }
 
+    private var isSnapshotTestHost: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["SNAPSHOT_TEST_HOST"] == "1"
+        #else
+        return false
+        #endif
+    }
+
     public var body: some Scene {
         WindowGroup {
-            RootView(model: model)
-                .tint(TriptychTheme.accent)
-                .onAppear {
-                    PerfMonitor.shared.recordLaunchMilestone(.firstFrame)
-                }
-                .task(priority: .userInitiated) {
-                    await model.bootstrapIfNeeded()
-                }
-                .onChange(of: scenePhase) { _, newPhase in
-                    switch newPhase {
-                    case .active:
-                        model.applyThemePreferenceToWindows()
-                        Task { await model.store.handleForeground() }
-                    case .background:
-                        Task { await model.store.handleBackground() }
-                    default:
-                        break
+            if isSnapshotTestHost {
+                Color.clear
+            } else {
+                RootView(model: model)
+                    .tint(TriptychTheme.accent)
+                    .onAppear {
+                        PerfMonitor.shared.recordLaunchMilestone(.firstFrame)
                     }
-                }
+                    .task(priority: .userInitiated) {
+                        await model.bootstrapIfNeeded()
+                    }
+                    .onChange(of: scenePhase) { _, newPhase in
+                        switch newPhase {
+                        case .active:
+                            model.applyThemePreferenceToWindows()
+                            Task { await model.store.handleForeground() }
+                        case .background:
+                            Task { await model.store.handleBackground() }
+                        default:
+                            break
+                        }
+                    }
+            }
         }
     }
 }

@@ -43,7 +43,7 @@ public struct SyncIssuesSheet: View {
                         }
 
                         if let lastSync = status.lastSyncAt {
-                            Text("Last synced \(TriptychFormatters.alertTimestamp(lastSync))")
+                            Text("Last synced \(TriptychFormatters.alertTimestamp(lastSync, timeZone: model.store.dateProvider.timeZone))")
                                 .font(TriptychTheme.Typography.small)
                                 .foregroundStyle(TriptychTheme.muted)
                         }

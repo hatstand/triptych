@@ -7,6 +7,11 @@ options:
   createIntermediateGroups: true
   generateEmptyDirectories: true
 
+packages:
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    exactVersion: 1.18.9
+
 settings:
   base:
     DEVELOPMENT_TEAM: 7B2GP77Y4A
@@ -136,6 +141,31 @@ targets:
     dependencies:
       - target: TriptychApp
 
+  TriptychSnapshotTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TriptychSnapshotTests
+        excludes:
+          - "**/__Snapshots__/**"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidsansome.triptych.snapshottests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TriptychApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TriptychApp"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@loader_path/Frameworks"
+    dependencies:
+      - target: TriptychApp
+      - target: TriptychCore
+        embed: false
+      - package: SnapshotTesting
+        product: SnapshotTesting
+
 schemes:
   TriptychCore:
     build:
@@ -167,3 +197,20 @@ schemes:
           parallelizable: false
     archive:
       config: Release
+
+  TriptychSnapshotTests:
+    build:
+      targets:
+        TriptychCore: all
+        TriptychShareExtension: all
+        TriptychApp: all
+        TriptychSnapshotTests: [test]
+    test:
+      config: Debug
+      environmentVariables:
+        - variable: SNAPSHOT_TEST_HOST
+          value: "1"
+          isEnabled: true
+      targets:
+        - name: TriptychSnapshotTests
+          parallelizable: false

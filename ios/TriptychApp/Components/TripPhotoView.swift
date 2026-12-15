@@ -34,13 +34,26 @@ public struct TripPhotoView: View {
         self.cornerRadius = cornerRadius
     }
 
+    private var resolvedImage: CGImage? {
+        if let cgImage {
+            return cgImage
+        }
+        #if DEBUG
+        if let photo,
+           let stubbed = ImagePipeline.stubbedImage(tripId: tripId, version: photo.version, size: sizeVariant) {
+            return stubbed
+        }
+        #endif
+        return nil
+    }
+
     public var body: some View {
         GeometryReader { proxy in
             let w = max(1, proxy.size.width)
             let h = max(1, proxy.size.height)
             ZStack {
-                if let cgImage, let photo {
-                    subjectCroppedImage(cgImage: cgImage, photo: photo, containerWidth: w, containerHeight: h)
+                if let resolvedImage, let photo {
+                    subjectCroppedImage(cgImage: resolvedImage, photo: photo, containerWidth: w, containerHeight: h)
                 } else {
                     placeholderView
                 }

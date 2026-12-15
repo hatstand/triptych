@@ -9,18 +9,22 @@
 /* Begin PBXBuildFile section */
 		013ADA405DEF6E8884551B9F /* TriptychJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EFA737D04889B4C76F84F82 /* TriptychJSON.swift */; };
 		040A56537793123B13C7F953 /* MutationPayloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0B68AB416972176414508F /* MutationPayloads.swift */; };
+		0C02505A828E45CF95361A7F /* SnapshotTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB5ACAE03BE90BE741F5B7D8 /* SnapshotTestCase.swift */; };
 		110F5E8FDD83BF4D53AD8FDF /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 685FBAF62545DAC296477DCC /* APIClient.swift */; };
 		12FE1A9A37116A269214BF98 /* ShareUploadStager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3543B332348CB70D0FAD6A83 /* ShareUploadStager.swift */; };
 		1892027B10DA09CF4A0E8B5E /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F0D916F07DC1B928B7DB62 /* KeychainStore.swift */; };
 		1D2BB9F8BF5BAD0FB7B2F8BA /* TriptychCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F040439E28C251A69E0AE9EE /* TriptychCore.framework */; };
 		1E1398B0CB1DE8ECB5118514 /* TriptychCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F040439E28C251A69E0AE9EE /* TriptychCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		1F544F301B22268011A95201 /* DateProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7F2DC64B7B77506228770D3 /* DateProviderTests.swift */; };
 		1F625043A3566BA273134007 /* TriptychUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BD997D289EC1821DCABF9F8 /* TriptychUITests.swift */; };
 		23A3CA443C7C51F88A015490 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92AB8F5FB66FFB04C364F1F8 /* SignInView.swift */; };
 		298B4D8731122BB5D21C2960 /* TriptychApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5005305EB2DE48551854F0F9 /* TriptychApp.swift */; };
 		2B53A7CD15CEE7BC16422B09 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3504A718D3E7D08BAA091ECE /* Assets.xcassets */; };
 		30B9A6E4B68DBCE7E5A350FA /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF27788BBCD5E2298E602F8 /* AppModel.swift */; };
 		33FE2C92C1DA6668FE261427 /* ReservationEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69202610C14056641D72DDE /* ReservationEditorSheet.swift */; };
+		3D5135456D0311F90D1464FA /* SheetsAndSettingsSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D516953329369CF92CEAD00C /* SheetsAndSettingsSnapshotTests.swift */; };
 		45A9F2CE6E06A2B76227E534 /* SyncEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D449BC09B3DAA02E3C36439E /* SyncEngineTests.swift */; };
+		4754D8E412327DEB057B7DC9 /* TriptychCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F040439E28C251A69E0AE9EE /* TriptychCore.framework */; };
 		4ED1D320CEAC2332619B2C1F /* TripsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 932C42EAE9C9D14325804130 /* TripsListView.swift */; };
 		50775CC3E8115FDF16489B03 /* iata_cities.tsv in Resources */ = {isa = PBXBuildFile; fileRef = A8D9D6A015C14C8CFF3DDD8B /* iata_cities.tsv */; };
 		53A4C9875D95114109EFD5D3 /* TripDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6411FE01B7B38461C6113D8C /* TripDetailView.swift */; };
@@ -28,6 +32,7 @@
 		609CDECD6510A32F3E2301E4 /* PolicyPhotoAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69FE3664421BC899F0A00637 /* PolicyPhotoAuthTests.swift */; };
 		60C1093E468FA54E092F23BC /* SQLiteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200119C5EEE937D88DFAB2B7 /* SQLiteStore.swift */; };
 		63FE659CBD0B974168F0A267 /* TripPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99795540ABB644E4BEFDD255 /* TripPhotoView.swift */; };
+		6A2E4D605E84984997E62CDE /* AuthAndOnboardingSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD83F83F3D63C746A575D656 /* AuthAndOnboardingSnapshotTests.swift */; };
 		70B3308BD60ED76FFE380E9B /* OngoingTripPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B96A80765D7789B8FF700170 /* OngoingTripPolicy.swift */; };
 		741FA155964AC0E0E628E5B1 /* ShareTripSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75406684542F76AD27ED720D /* ShareTripSheet.swift */; };
 		7DAA57156364BB7E757768C7 /* TriptychStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9320A673C50F4F92DC638D /* TriptychStore.swift */; };
@@ -38,6 +43,7 @@
 		9796902F24F696D12A32B8E1 /* TriptychCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F040439E28C251A69E0AE9EE /* TriptychCore.framework */; };
 		AA010C7BFE55AB48ABA7E53E /* LocalDateTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD17784E735AF427B9C438A /* LocalDateTime.swift */; };
 		AA93748BA3FB457F12D01571 /* DomainModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185EEA46631E1D671E2D8328 /* DomainModels.swift */; };
+		B20A53A095031C7EBF6D5E97 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 841760441C9B7DC8368F8BD6 /* DateProvider.swift */; };
 		B510A1179FC19B852EABD8E2 /* PasskeyAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0910EE2D39E23F605D8FA937 /* PasskeyAuthService.swift */; };
 		B5FD10B58B62C6B616352C1A /* AskTripSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E77281AB2B77FBB7E4DC2965 /* AskTripSheet.swift */; };
 		B727CE4EDB98247C84FB0538 /* AddPlansSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61404B6A526783F412579380 /* AddPlansSheet.swift */; };
@@ -46,6 +52,7 @@
 		C31868E87513E4F66E8995DA /* TriptychCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F040439E28C251A69E0AE9EE /* TriptychCore.framework */; };
 		C438F58A97BD9577F32F5928 /* ImagePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E12ABE2DAAD1EEDFD9E9FB /* ImagePipeline.swift */; };
 		C82179D6DE613DB9BAE22092 /* CopyableCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BFDAD364CA02208F782DFC5 /* CopyableCodeView.swift */; };
+		CB787E57373E6D9A01FD179F /* TripsListSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 737AB2828C80685838C047FC /* TripsListSnapshotTests.swift */; };
 		D327CC0DE18637696C604A48 /* TimezonePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919CE8F394C0032FC079ABF0 /* TimezonePickerSheet.swift */; };
 		D39E88B76D22CEF9494185AA /* TriptychShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E9DAB682C30AC709AB4C1EBE /* TriptychShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D68BFBB9A0C8E9BEF1E1AE75 /* InboxSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58ED93EDC42A0420CD51B6BB /* InboxSheet.swift */; };
@@ -53,11 +60,13 @@
 		DFAA43370244ED99E4296379 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CB94EF3E3FD8596A1DE0EE1 /* libsqlite3.tbd */; };
 		E01A16694DEBE63EB97B88AC /* TriptychTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06D1178F4E2AF90411F4A2B /* TriptychTheme.swift */; };
 		E1E2D43C71B934BC83D03AF3 /* PerformanceDiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EDECC345A7D5B4DC75C2BA7 /* PerformanceDiagnosticsView.swift */; };
+		E8416CFA301DA338784D148D /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = E5E8FD5BA39C4B0963839FC0 /* SnapshotTesting */; };
 		E8CABFA7E8ABC7AB3E8F1C36 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69917D4338E22A438DFCC41E /* RootView.swift */; };
 		E8D92601768A0F49EF5A4C93 /* TimelineEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF0BC61002CB68844D53E63E /* TimelineEngineTests.swift */; };
 		EB57FF90CAE40293D2C71D62 /* SyncIssuesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF603167BAFF73C25BE24B25 /* SyncIssuesSheet.swift */; };
 		EC8A191C3250C815880333E9 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27F6ECE80B1004ECB7E885AF /* AccountView.swift */; };
 		F0B1A797CCBF3897CDBEBB2D /* ThemePreferenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24C6F3E0E460AFC154D1B80F /* ThemePreferenceStore.swift */; };
+		F11D2E62F4985C2F0EC12109 /* TripDetailSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AC793507053AD2552DDDD1 /* TripDetailSnapshotTests.swift */; };
 		FB9A397B2D28777E88C78FF7 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED19ED3D22B64F136143F24 /* ShareViewController.swift */; };
 		FCB3085E58B1BEB606B45DC4 /* TriptychFormatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8EA67FF504037AD37BB9BFA /* TriptychFormatters.swift */; };
 		FD3F3AF15D8D6C73C1A3418B /* PerformanceBenchmarkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032252C1244F6E3D6DB08EAA /* PerformanceBenchmarkTests.swift */; };
@@ -65,6 +74,13 @@
 
 /* Begin PBXContainerItemProxy section */
 		1F05F035E18387B1F226736E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AAC93495BCAE675172888EBD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 92FC21FA0F866BE76973B9CE;
+			remoteInfo = TriptychCore;
+		};
+		34748345DA317E916D02DBA0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = AAC93495BCAE675172888EBD /* Project object */;
 			proxyType = 1;
@@ -84,6 +100,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 26A79A939424A7F1647BCBAD;
 			remoteInfo = TriptychShareExtension;
+		};
+		8ED9DE1BEADAA668F911709F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AAC93495BCAE675172888EBD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3D27F5F7B7AC6AB5F73E9E16;
+			remoteInfo = TriptychApp;
 		};
 		C3894D7D9D6965F52515199D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -144,6 +167,7 @@
 		16D25AFC613A4250195BDFB6 /* TriptychApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TriptychApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		185EEA46631E1D671E2D8328 /* DomainModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainModels.swift; sourceTree = "<group>"; };
 		1AF27788BBCD5E2298E602F8 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		1D4F3E90A939D445C89180A0 /* TriptychSnapshotTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TriptychSnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1EDECC345A7D5B4DC75C2BA7 /* PerformanceDiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceDiagnosticsView.swift; sourceTree = "<group>"; };
 		200119C5EEE937D88DFAB2B7 /* SQLiteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteStore.swift; sourceTree = "<group>"; };
 		238190D6972CF1A9FF2CAF12 /* SeededFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeededFixtures.swift; sourceTree = "<group>"; };
@@ -164,10 +188,12 @@
 		685FBAF62545DAC296477DCC /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		69917D4338E22A438DFCC41E /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		69FE3664421BC899F0A00637 /* PolicyPhotoAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolicyPhotoAuthTests.swift; sourceTree = "<group>"; };
+		737AB2828C80685838C047FC /* TripsListSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripsListSnapshotTests.swift; sourceTree = "<group>"; };
 		75406684542F76AD27ED720D /* ShareTripSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareTripSheet.swift; sourceTree = "<group>"; };
 		79E4B435AD85D3B236B4D182 /* AppSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsView.swift; sourceTree = "<group>"; };
 		79F0D916F07DC1B928B7DB62 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		7A9320A673C50F4F92DC638D /* TriptychStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriptychStore.swift; sourceTree = "<group>"; };
+		841760441C9B7DC8368F8BD6 /* DateProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProvider.swift; sourceTree = "<group>"; };
 		8545BABA54CDD5CD0DD03F1B /* TriptychCoreTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TriptychCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		919CE8F394C0032FC079ABF0 /* TimezonePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimezonePickerSheet.swift; sourceTree = "<group>"; };
 		92AB8F5FB66FFB04C364F1F8 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
@@ -182,7 +208,9 @@
 		C06D1178F4E2AF90411F4A2B /* TriptychTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriptychTheme.swift; sourceTree = "<group>"; };
 		CED19ED3D22B64F136143F24 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		D449BC09B3DAA02E3C36439E /* SyncEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncEngineTests.swift; sourceTree = "<group>"; };
+		D516953329369CF92CEAD00C /* SheetsAndSettingsSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetsAndSettingsSnapshotTests.swift; sourceTree = "<group>"; };
 		DA415A2FE4B340ADE3A980B2 /* WaitlistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaitlistView.swift; sourceTree = "<group>"; };
+		DB5ACAE03BE90BE741F5B7D8 /* SnapshotTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTestCase.swift; sourceTree = "<group>"; };
 		DF603167BAFF73C25BE24B25 /* SyncIssuesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncIssuesSheet.swift; sourceTree = "<group>"; };
 		E1E12ABE2DAAD1EEDFD9E9FB /* ImagePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePipeline.swift; sourceTree = "<group>"; };
 		E77281AB2B77FBB7E4DC2965 /* AskTripSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskTripSheet.swift; sourceTree = "<group>"; };
@@ -190,7 +218,10 @@
 		E9DAB682C30AC709AB4C1EBE /* TriptychShareExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TriptychShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF0BC61002CB68844D53E63E /* TimelineEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineEngineTests.swift; sourceTree = "<group>"; };
 		F040439E28C251A69E0AE9EE /* TriptychCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = TriptychCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7F2DC64B7B77506228770D3 /* DateProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProviderTests.swift; sourceTree = "<group>"; };
 		F8EA67FF504037AD37BB9BFA /* TriptychFormatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriptychFormatters.swift; sourceTree = "<group>"; };
+		F9AC793507053AD2552DDDD1 /* TripDetailSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripDetailSnapshotTests.swift; sourceTree = "<group>"; };
+		FD83F83F3D63C746A575D656 /* AuthAndOnboardingSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthAndOnboardingSnapshotTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -199,6 +230,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				C31868E87513E4F66E8995DA /* TriptychCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		595324E732E241A12B1F4241 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4754D8E412327DEB057B7DC9 /* TriptychCore.framework in Frameworks */,
+				E8416CFA301DA338784D148D /* SnapshotTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -286,6 +326,7 @@
 		3B8A60DE7D2A5E550373057D /* App */ = {
 			isa = PBXGroup;
 			children = (
+				841760441C9B7DC8368F8BD6 /* DateProvider.swift */,
 				24C6F3E0E460AFC154D1B80F /* ThemePreferenceStore.swift */,
 				7A9320A673C50F4F92DC638D /* TriptychStore.swift */,
 			);
@@ -305,6 +346,7 @@
 		54A7C53FEAF725771E9CB4EC /* TriptychCoreTests */ = {
 			isa = PBXGroup;
 			children = (
+				F7F2DC64B7B77506228770D3 /* DateProviderTests.swift */,
 				032252C1244F6E3D6DB08EAA /* PerformanceBenchmarkTests.swift */,
 				69FE3664421BC899F0A00637 /* PolicyPhotoAuthTests.swift */,
 				5333DBDFAAB3301D5F7BC95C /* SQLiteStoreTests.swift */,
@@ -360,6 +402,18 @@
 				200119C5EEE937D88DFAB2B7 /* SQLiteStore.swift */,
 			);
 			path = Storage;
+			sourceTree = "<group>";
+		};
+		CA5A800764C64281FEEE9B04 /* TriptychSnapshotTests */ = {
+			isa = PBXGroup;
+			children = (
+				FD83F83F3D63C746A575D656 /* AuthAndOnboardingSnapshotTests.swift */,
+				D516953329369CF92CEAD00C /* SheetsAndSettingsSnapshotTests.swift */,
+				DB5ACAE03BE90BE741F5B7D8 /* SnapshotTestCase.swift */,
+				F9AC793507053AD2552DDDD1 /* TripDetailSnapshotTests.swift */,
+				737AB2828C80685838C047FC /* TripsListSnapshotTests.swift */,
+			);
+			path = TriptychSnapshotTests;
 			sourceTree = "<group>";
 		};
 		CC2BE0FC9DA4CFF6F24993F3 /* TriptychShareExtension */ = {
@@ -430,6 +484,7 @@
 				F040439E28C251A69E0AE9EE /* TriptychCore.framework */,
 				8545BABA54CDD5CD0DD03F1B /* TriptychCoreTests.xctest */,
 				E9DAB682C30AC709AB4C1EBE /* TriptychShareExtension.appex */,
+				1D4F3E90A939D445C89180A0 /* TriptychSnapshotTests.xctest */,
 				995B026BE56001194EC81DD1 /* TriptychUITests.xctest */,
 			);
 			name = Products;
@@ -450,6 +505,7 @@
 				198C2CE1EFB3BAAF372D1069 /* TriptychCore */,
 				54A7C53FEAF725771E9CB4EC /* TriptychCoreTests */,
 				CC2BE0FC9DA4CFF6F24993F3 /* TriptychShareExtension */,
+				CA5A800764C64281FEEE9B04 /* TriptychSnapshotTests */,
 				B640FBF6E449603A5D39D89A /* TriptychUITests */,
 				1B8AE241984485CE77456868 /* Frameworks */,
 				F952A801822114CF38B1B2D6 /* Products */,
@@ -558,6 +614,27 @@
 			productReference = 8545BABA54CDD5CD0DD03F1B /* TriptychCoreTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		CC44E3B45AEBDFA1A40A3D47 /* TriptychSnapshotTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 003FAEADE6534B9D17A41F74 /* Build configuration list for PBXNativeTarget "TriptychSnapshotTests" */;
+			buildPhases = (
+				6EA5A29B47F6084C83D6662F /* Sources */,
+				595324E732E241A12B1F4241 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				23A9BD5023E56DB42919995F /* PBXTargetDependency */,
+				40922F2A8C7F757194995E93 /* PBXTargetDependency */,
+			);
+			name = TriptychSnapshotTests;
+			packageProductDependencies = (
+				E5E8FD5BA39C4B0963839FC0 /* SnapshotTesting */,
+			);
+			productName = TriptychSnapshotTests;
+			productReference = 1D4F3E90A939D445C89180A0 /* TriptychSnapshotTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -583,6 +660,9 @@
 					BB17E5FCBB3DAC533D61D556 = {
 						DevelopmentTeam = 7B2GP77Y4A;
 					};
+					CC44E3B45AEBDFA1A40A3D47 = {
+						DevelopmentTeam = 7B2GP77Y4A;
+					};
 				};
 			};
 			buildConfigurationList = C933A1160A60C6B7437625CE /* Build configuration list for PBXProject "Triptych" */;
@@ -594,6 +674,9 @@
 			);
 			mainGroup = FC7DB6687E438E96E73C8BA5;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F3370C9F13AD895FC8994511 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F952A801822114CF38B1B2D6 /* Products */;
 			projectDirPath = "";
@@ -604,6 +687,7 @@
 				26A79A939424A7F1647BCBAD /* TriptychShareExtension */,
 				BB17E5FCBB3DAC533D61D556 /* TriptychCoreTests */,
 				6DE43A328D6BD411D9EADFE0 /* TriptychUITests */,
+				CC44E3B45AEBDFA1A40A3D47 /* TriptychSnapshotTests */,
 			);
 		};
 /* End PBXProject section */
@@ -656,10 +740,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6EA5A29B47F6084C83D6662F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6A2E4D605E84984997E62CDE /* AuthAndOnboardingSnapshotTests.swift in Sources */,
+				3D5135456D0311F90D1464FA /* SheetsAndSettingsSnapshotTests.swift in Sources */,
+				0C02505A828E45CF95361A7F /* SnapshotTestCase.swift in Sources */,
+				F11D2E62F4985C2F0EC12109 /* TripDetailSnapshotTests.swift in Sources */,
+				CB787E57373E6D9A01FD179F /* TripsListSnapshotTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8454C7FB6B3164A248FD6CA3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1F544F301B22268011A95201 /* DateProviderTests.swift in Sources */,
 				FD3F3AF15D8D6C73C1A3418B /* PerformanceBenchmarkTests.swift in Sources */,
 				609CDECD6510A32F3E2301E4 /* PolicyPhotoAuthTests.swift in Sources */,
 				BFDD7EB674CA638D2D690F22 /* SQLiteStoreTests.swift in Sources */,
@@ -689,6 +786,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				110F5E8FDD83BF4D53AD8FDF /* APIClient.swift in Sources */,
+				B20A53A095031C7EBF6D5E97 /* DateProvider.swift in Sources */,
 				AA93748BA3FB457F12D01571 /* DomainModels.swift in Sources */,
 				C438F58A97BD9577F32F5928 /* ImagePipeline.swift in Sources */,
 				1892027B10DA09CF4A0E8B5E /* KeychainStore.swift in Sources */,
@@ -711,10 +809,20 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		23A9BD5023E56DB42919995F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3D27F5F7B7AC6AB5F73E9E16 /* TriptychApp */;
+			targetProxy = 8ED9DE1BEADAA668F911709F /* PBXContainerItemProxy */;
+		};
 		3432A807952274E50706E2BB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 92FC21FA0F866BE76973B9CE /* TriptychCore */;
 			targetProxy = C3894D7D9D6965F52515199D /* PBXContainerItemProxy */;
+		};
+		40922F2A8C7F757194995E93 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 92FC21FA0F866BE76973B9CE /* TriptychCore */;
+			targetProxy = 34748345DA317E916D02DBA0 /* PBXContainerItemProxy */;
 		};
 		5EA6E627C64C0586A40D0004 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -820,6 +928,24 @@
 				WEBCREDENTIALS_MODE_SUFFIX = "";
 			};
 			name = Release;
+		};
+		3403D72C42EB3C67DE8A533D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.triptych.snapshottests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TriptychApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TriptychApp";
+			};
+			name = Debug;
 		};
 		5445867CF26EB18B4545D24E /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1055,6 +1181,24 @@
 			};
 			name = Release;
 		};
+		ECEDA350433010A675935E74 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidsansome.triptych.snapshottests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TriptychApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TriptychApp";
+			};
+			name = Release;
+		};
 		F7FFB15318FEADE766EA4C22 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1075,6 +1219,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		003FAEADE6534B9D17A41F74 /* Build configuration list for PBXNativeTarget "TriptychSnapshotTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3403D72C42EB3C67DE8A533D /* Debug */,
+				ECEDA350433010A675935E74 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		5EB70FBCC9D34448CC623FD8 /* Build configuration list for PBXNativeTarget "TriptychCoreTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1130,6 +1283,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F3370C9F13AD895FC8994511 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
+			requirement = {
+				kind = exactVersion;
+				version = 1.18.9;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E5E8FD5BA39C4B0963839FC0 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F3370C9F13AD895FC8994511 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = AAC93495BCAE675172888EBD /* Project object */;
 }

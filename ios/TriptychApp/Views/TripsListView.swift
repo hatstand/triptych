@@ -12,7 +12,7 @@ public struct TripsListView: View {
     }
 
     private var today: LocalDate {
-        LocalDate(date: Date(), timeZone: .current)
+        LocalDate(date: model.store.dateProvider.now, timeZone: model.store.dateProvider.timeZone)
     }
 
     private struct ReservationSearchMatch: Identifiable {
@@ -351,7 +351,7 @@ public struct TripsListView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(model.store.notifications) { notification in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(TriptychFormatters.alertTimestamp(notification.at))
+                        Text(TriptychFormatters.alertTimestamp(notification.at, timeZone: model.store.dateProvider.timeZone))
                             .font(TriptychTheme.Typography.small)
                             .foregroundStyle(TriptychTheme.muted)
                             .monospacedDigit()

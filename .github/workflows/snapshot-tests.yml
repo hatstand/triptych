@@ -1,0 +1,46 @@
+name: iOS Snapshot Tests
+
+on:
+  pull_request:
+    paths:
+      - ios/**
+      - .github/workflows/snapshot-tests.yml
+  push:
+    branches: [main]
+    paths:
+      - ios/**
+      - .github/workflows/snapshot-tests.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  snapshot:
+    name: Snapshots (${{ matrix.platform }})
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [iphone, ipad]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+
+      - name: Run snapshot tests (${{ matrix.platform }})
+        run: >-
+          ./ios/scripts/snapshot-tests.sh
+          --platform "${{ matrix.platform }}"
+          --runtime com.apple.CoreSimulator.SimRuntime.iOS-27-0
+          --derived-data "$RUNNER_TEMP/snapshot-dd"
+          --result-dir "$RUNNER_TEMP/snapshot-results"
+
+      - name: Upload failure diff bundles
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshot-diffs-${{ matrix.platform }}
+          path: ${{ runner.temp }}/snapshot-results/*.xcresult
+          if-no-files-found: ignore

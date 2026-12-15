@@ -13,6 +13,39 @@ public enum PhotoSizeVariant: String, Sendable, Hashable {
 public actor ImagePipeline {
     public static let shared = ImagePipeline()
 
+    #if DEBUG
+    private static let stubbedImages = LockBox<[String: CGImage]>([:])
+
+    private nonisolated static func stubKey(tripId: String, version: String, size: PhotoSizeVariant) -> String {
+        "\(tripId)_\(version)_\(size.rawValue)"
+    }
+
+    /// Registers a deterministic `CGImage` stub returned synchronously by `TripPhotoView` and
+    /// `ImagePipeline.image(...)` during DEBUG snapshot tests, short-circuiting disk and network I/O.
+    public nonisolated static func setStubImage(
+        _ image: CGImage,
+        tripId: String,
+        version: String,
+        size: PhotoSizeVariant
+    ) {
+        let key = stubKey(tripId: tripId, version: version, size: size)
+        stubbedImages.withLock { $0[key] = image }
+    }
+
+    public nonisolated static func clearStubImages() {
+        stubbedImages.withLock { $0.removeAll() }
+    }
+
+    public nonisolated static func stubbedImage(
+        tripId: String,
+        version: String,
+        size: PhotoSizeVariant
+    ) -> CGImage? {
+        let key = stubKey(tripId: tripId, version: version, size: size)
+        return stubbedImages.withLock { $0[key] }
+    }
+    #endif
+
     private let diskDirectory: URL
     private let memoryCache: NSCache<NSString, CGImage>
     private let session: URLSession
@@ -59,6 +92,9 @@ public actor ImagePipeline {
         bearerToken: String?
     ) async -> CGImage? {
         #if DEBUG
+        if let stubbed = Self.stubbedImage(tripId: tripId, version: version, size: size) {
+            return stubbed
+        }
         dispatchPrecondition(condition: .notOnQueue(.main))
         #endif
         let key = cacheKey(tripId: tripId, version: version, size: size, maxPixelSize: maxPixelSize)

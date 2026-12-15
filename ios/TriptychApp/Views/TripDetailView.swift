@@ -38,13 +38,15 @@ public struct TripDetailView: View {
         tripId: String,
         scrollToTodayOnAppear: Bool = false,
         isColdStartAutoRestore: Bool = false,
-        targetReservationId: String? = nil
+        targetReservationId: String? = nil,
+        initialDays: [TimelineDay] = []
     ) {
         self.model = model
         self.tripId = tripId
         self.scrollToTodayOnAppear = scrollToTodayOnAppear
         self.isColdStartAutoRestore = isColdStartAutoRestore
         self.targetReservationId = targetReservationId
+        self._days = State(initialValue: initialDays)
     }
 
     private var envelope: TripEnvelope? {
@@ -75,8 +77,8 @@ public struct TripDetailView: View {
 
     private func tripContent(_ env: TripEnvelope) -> some View {
         let trip = env.trip
-        let tripToday = OngoingTripPolicy.today(for: trip)
-        let isOngoing = OngoingTripPolicy.isOngoing(trip: trip, summary: env.summary)
+        let tripToday = OngoingTripPolicy.today(for: trip, now: model.store.dateProvider.now)
+        let isOngoing = OngoingTripPolicy.isOngoing(trip: trip, summary: env.summary, now: model.store.dateProvider.now)
 
         return ScrollViewReader { proxy in
             ScrollView {
