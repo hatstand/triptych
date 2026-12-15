@@ -60,7 +60,11 @@ class SnapshotTestCase: XCTestCase {
         if let tag = ProcessInfo.processInfo.environment["SNAPSHOT_DEVICE_TAG"], !tag.isEmpty {
             return tag
         }
+        #if targetEnvironment(macCatalyst)
+        return "MacCatalyst"
+        #else
         return UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        #endif
     }
 
     override func setUp() async throws {
@@ -180,12 +184,16 @@ class SnapshotTestCase: XCTestCase {
         _ view: V,
         named name: String,
         style: UIUserInterfaceStyle = .light,
-        precision: Float = 0.99,
-        perceptualPrecision: Float = 0.98,
+        drawHierarchyInKeyWindow: Bool = false,
+        precision: Float? = nil,
+        perceptualPrecision: Float? = nil,
         file: StaticString = #filePath,
         testName: String = #function,
         line: UInt = #line
     ) {
+        let resolvedPrecision = precision ?? (drawHierarchyInKeyWindow ? 0.96 : 0.99)
+        let resolvedPerceptualPrecision = perceptualPrecision ?? (drawHierarchyInKeyWindow ? 0.94 : 0.98)
+
         let colorScheme: ColorScheme = style == .dark ? .dark : .light
         let styledView = view
             .tint(TriptychTheme.accent)
@@ -195,14 +203,42 @@ class SnapshotTestCase: XCTestCase {
         vc.overrideUserInterfaceStyle = style
         vc.view.tintColor = UIColor(TriptychTheme.accent)
 
+        #if targetEnvironment(macCatalyst)
+        // Background Catalyst test runs dim icons/buttons (.inactive) while headless CI runs foreground (.active).
+        vc.view.tintAdjustmentMode = .normal
+        vc.traitOverrides.activeAppearance = .active
+        var previousWindowAppearances: [(UIWindow, UIUserInterfaceActiveAppearance?)] = []
+        if drawHierarchyInKeyWindow {
+            let windowScenes = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+            for window in windowScenes.flatMap(\.windows) {
+                let previous: UIUserInterfaceActiveAppearance? = window.traitOverrides.contains(UITraitActiveAppearance.self)
+                    ? window.traitOverrides.activeAppearance
+                    : nil
+                previousWindowAppearances.append((window, previous))
+                window.traitOverrides.activeAppearance = .active
+            }
+        }
+        defer {
+            for (window, previous) in previousWindowAppearances {
+                if let previous {
+                    window.traitOverrides.activeAppearance = previous
+                } else {
+                    window.traitOverrides.remove(UITraitActiveAppearance.self)
+                }
+            }
+        }
+        #endif
+
         let resolvedConfig = currentDeviceConfig(style: style)
 
         assertSnapshot(
             of: vc,
             as: .image(
                 on: resolvedConfig,
-                precision: precision,
-                perceptualPrecision: perceptualPrecision,
+                drawHierarchyInKeyWindow: drawHierarchyInKeyWindow,
+                precision: resolvedPrecision,
+                perceptualPrecision: resolvedPerceptualPrecision,
                 traits: resolvedConfig.traits
             ),
             named: "\(platformTag)_\(name)",
@@ -214,31 +250,39 @@ class SnapshotTestCase: XCTestCase {
     }
 
     private func currentDeviceConfig(style: UIUserInterfaceStyle) -> ViewImageConfig {
+        let idiom = UIDevice.current.userInterfaceIdiom
+        let verticalSizeClass: UIUserInterfaceSizeClass = .regular
+
+        #if targetEnvironment(macCatalyst)
+        let size = CGSize(width: 1120, height: 760)
+        let safeArea: UIEdgeInsets = .zero
+        let horizontalSizeClass: UIUserInterfaceSizeClass = .regular
+        let displayScale: CGFloat = 1.0
+        #else
         let windowScene = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first
         let keyWindow = windowScene?.windows.first(where: \.isKeyWindow)
             ?? windowScene?.windows.first
-
         let size = keyWindow?.bounds.size ?? UIScreen.main.bounds.size
         let safeArea = keyWindow?.safeAreaInsets ?? UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
-        let idiom = UIDevice.current.userInterfaceIdiom
         let horizontalSizeClass: UIUserInterfaceSizeClass = idiom == .pad ? .regular : .compact
-        let verticalSizeClass: UIUserInterfaceSizeClass = .regular
-        #if targetEnvironment(macCatalyst)
-        let displayScale: CGFloat = 2.0
-        #else
         let displayScale: CGFloat = keyWindow?.screen.scale ?? UIScreen.main.scale
         #endif
 
-        let traits = UITraitCollection(traitsFrom: [
+        var traitList: [UITraitCollection] = [
             UITraitCollection(userInterfaceIdiom: idiom),
             UITraitCollection(horizontalSizeClass: horizontalSizeClass),
             UITraitCollection(verticalSizeClass: verticalSizeClass),
             UITraitCollection(userInterfaceStyle: style),
             UITraitCollection(preferredContentSizeCategory: .large),
             UITraitCollection(displayScale: displayScale),
-        ])
+        ]
+        #if targetEnvironment(macCatalyst)
+        traitList.append(UITraitCollection(activeAppearance: .active))
+        #endif
+
+        let traits = UITraitCollection(traitsFrom: traitList)
 
         return ViewImageConfig(
             safeArea: safeArea,
