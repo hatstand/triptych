@@ -1,0 +1,16 @@
+{
+  "snapshot-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../scripts/hooks/snapshot-gate.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
