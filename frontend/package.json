@@ -16,7 +16,7 @@
     "@types/node": "22.20.5",
     "lucide-static": "1.55.0",
     "typescript": "7.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   },
   "dependencies": {
     "htmx-ext-sse": "2.2.4",
