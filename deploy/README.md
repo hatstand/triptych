@@ -376,16 +376,31 @@ so the ts.net `/admin` page's `/static` and Funnel's `/inbound` keep working.
 ### Moving the passkey RP ID
 
 Production's RP ID has been the apex, `purplehatstands.com`. To bind passkeys to
-`triptych.purplehatstands.com` instead without locking anyone out, set in `/srv/triptych/.env`:
+`triptych.purplehatstands.com` instead without locking anyone out:
 
-```bash
-WEBAUTHN_RP_ID=triptych.purplehatstands.com
-WEBAUTHN_LEGACY_RP_IDS=purplehatstands.com
-```
+1. **AASA on the new host.** iOS only lets the app use passkeys for an RP ID whose
+   `/.well-known/apple-app-site-association` lists it. Add to `/srv/triptych/.env` and redeploy:
 
-and redeploy. (The iOS app can only use passkeys for the domains in its `webcredentials`
-entitlement, which names the apex alone today, so it needs the new name and its AASA file first.)
-New passkeys are made for the new RP ID. A passkey for the old one still signs in,
+   ```bash
+   APPLE_APP_IDS=7B2GP77Y4A.com.davidsansome.triptych
+   ```
+
+   Check `curl -i https://triptych.purplehatstands.com/.well-known/apple-app-site-association`
+   returns the app ID, then (after a while) Apple's copy at
+   `https://app-site-association.cdn-apple.com/a/v1/triptych.purplehatstands.com`.
+2. **App build.** Ship an iOS build whose entitlements name both domains
+   (`webcredentials:triptych.purplehatstands.com` and `webcredentials:purplehatstands.com`).
+   Builds without it can't sign in once the RP ID moves.
+3. **Switch.** Add to `/srv/triptych/.env` and redeploy:
+
+   ```bash
+   WEBAUTHN_RP_ID=triptych.purplehatstands.com
+   WEBAUTHN_LEGACY_RP_IDS=purplehatstands.com
+   ```
+
+The app has no "older passkey" button, but its passkeys are the same iCloud Keychain ones Safari
+sees: sign in once on the website with the older one, add a new passkey there, and the app picks
+it up. New passkeys are made for the new RP ID. A passkey for the old one still signs in,
 from the login page's "Use a passkey for purplehatstands.com" button, and lands on the account
 page, which marks it **older** and asks for a new passkey. Each passkey's RP ID is recorded on
 its next sign-in (`passkey.rp_id`), so you can see who hasn't moved yet:
@@ -397,7 +412,8 @@ docker compose exec postgres psql -U triptych -c \
 ```
 
 Once that's empty (or the stragglers have invites), remove `WEBAUTHN_LEGACY_RP_IDS` and redeploy:
-older passkeys then stop working and the second button goes away.
+older passkeys then stop working and the second button goes away. The apex AASA Worker below
+(and `webcredentials:purplehatstands.com` in the app) can go then too.
 
 ## Manual deploy / rollback
 
@@ -410,7 +426,7 @@ Each deploy also tags the image it deployed as `triptych-app`, the image compose
 
 ## iOS Passkeys & Apex AASA (`purplehatstands.com`)
 
-Production sets `WEBAUTHN_RP_ID=purplehatstands.com`, so iOS checks
+Until the RP ID moves (above), production sets `WEBAUTHN_RP_ID=purplehatstands.com`, so iOS checks
 `https://purplehatstands.com/.well-known/apple-app-site-association` (not `triptych.purplehatstands.com`)
 before allowing native Passkeys for `7B2GP77Y4A.com.davidsansome.triptych`. Because the Triptych
 container serves `triptych.purplehatstands.com` only, the apex AASA file is served by the
