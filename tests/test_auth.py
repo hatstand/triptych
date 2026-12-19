@@ -11,6 +11,7 @@ import struct
 import time
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -23,7 +24,7 @@ from webauthn.helpers import base64url_to_bytes, bytes_to_base64url, encode_cbor
 from triptych import auth, db, signup
 from triptych.config import settings
 from triptych.models import Kind, Reservation
-from triptych.web import ratelimit
+from triptych.web import account, login, ratelimit
 from triptych.web.app import app
 from triptych.web.deps import SESSION_COOKIE, limiter
 
@@ -56,19 +57,19 @@ class Authenticator:
 
     def __init__(self, origin: str = ORIGIN) -> None:
         self.origin = origin
-        self.creds: dict[bytes, tuple[ec.EllipticCurvePrivateKey, bytes]] = {}  # id → (key, user handle)
+        # id → (key, user handle, RP ID it was made for)
+        self.creds: dict[bytes, tuple[ec.EllipticCurvePrivateKey, bytes, str]] = {}
         self.counter = 0
 
-    def _auth_data(self, flags: int, attested: bytes = b"") -> bytes:
+    def _auth_data(self, rp_id: str, flags: int, attested: bytes = b"") -> bytes:
         self.counter += 1
-        rp_hash = hashlib.sha256(settings.webauthn_rp_id.encode()).digest()
+        rp_hash = hashlib.sha256(rp_id.encode()).digest()
         return rp_hash + bytes([flags]) + struct.pack(">I", self.counter) + attested
 
     def _client_data(self, kind: str, challenge: str) -> bytes:
         return json.dumps({"type": kind, "challenge": challenge, "origin": self.origin}).encode()
 
     def create(self, options: dict[str, Any]) -> dict[str, Any]:
-        assert options["rp"]["id"] == settings.webauthn_rp_id
         assert options["authenticatorSelection"]["residentKey"] == "required"
         excluded = {base64url_to_bytes(c["id"]) for c in options.get("excludeCredentials", [])}
         assert not excluded & self.creds.keys(), "browser would refuse: already registered"
@@ -76,9 +77,10 @@ class Authenticator:
         nums = key.public_key().public_numbers()
         cose = encode_cbor({1: 2, 3: -7, -1: 1, -2: nums.x.to_bytes(32), -3: nums.y.to_bytes(32)})
         cred_id = secrets.token_bytes(16)
-        self.creds[cred_id] = (key, base64url_to_bytes(options["user"]["id"]))
+        rp_id = options["rp"]["id"]
+        self.creds[cred_id] = (key, base64url_to_bytes(options["user"]["id"]), rp_id)
         attested = bytes(16) + struct.pack(">H", len(cred_id)) + cred_id + cose
-        auth_data = self._auth_data(0x01 | 0x04 | 0x40, attested)  # UP, UV, attested credential data
+        auth_data = self._auth_data(rp_id, 0x01 | 0x04 | 0x40, attested)  # UP, UV, attested credential data
         return {
             "id": b64(cred_id),
             "rawId": b64(cred_id),
@@ -92,9 +94,10 @@ class Authenticator:
         }
 
     def get(self, options: dict[str, Any], cred_id: bytes | None = None) -> dict[str, Any]:
-        cred_id = cred_id or next(iter(self.creds))
-        key, user_handle = self.creds[cred_id]
-        auth_data = self._auth_data(0x01 | 0x04)
+        # Like a browser, only passkeys made for the RP ID asked about are offered.
+        cred_id = cred_id or next(c for c, (_, _, rp) in self.creds.items() if rp == options["rpId"])
+        key, user_handle, rp_id = self.creds[cred_id]
+        auth_data = self._auth_data(rp_id, 0x01 | 0x04)
         client_data = self._client_data("webauthn.get", options["challenge"])
         sig = key.sign(auth_data + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256()))
         return {
@@ -135,6 +138,7 @@ async def accept_invite(browser: httpx.AsyncClient, invite: str, email: str = ME
 async def sign_up(browser: httpx.AsyncClient, device: Authenticator, email: str = ME) -> httpx.Response:
     await accept_invite(browser, await auth.create_invite(email), email)
     options = (await browser.post("/auth/register/options", json={"signup": True})).json()
+    assert options["rp"]["id"] == auth.settings.webauthn_rp_id
     return await browser.post(
         "/auth/register/verify", json={"credential": device.create(options), "name": "Laptop"}
     )
@@ -142,7 +146,7 @@ async def sign_up(browser: httpx.AsyncClient, device: Authenticator, email: str 
 
 async def sign_in(browser: httpx.AsyncClient, device: Authenticator, **kw: Any) -> httpx.Response:
     options = (await browser.post("/auth/login/options")).json()
-    assert options["rpId"] == settings.webauthn_rp_id and not options.get("allowCredentials")
+    assert options["rpId"] == auth.settings.webauthn_rp_id and not options.get("allowCredentials")
     return await browser.post("/auth/login/verify", json=device.get(options, **kw))
 
 
@@ -226,14 +230,18 @@ async def test_unknown_or_forged_passkey_cannot_sign_in(browser: httpx.AsyncClie
     await browser.post("/logout")
 
     # Right credential id, wrong private key.
-    [(cred_id, (_, handle))] = device.creds.items()
+    [(cred_id, (_, handle, _))] = device.creds.items()
     forger = Authenticator()
-    forger.creds[cred_id] = (ec.generate_private_key(ec.SECP256R1()), handle)
+    forger.creds[cred_id] = (ec.generate_private_key(ec.SECP256R1()), handle, auth.settings.webauthn_rp_id)
     resp = await sign_in(browser, forger)
     assert resp.status_code == 400 and "Sign-in failed" in resp.json()["error"]
     # A passkey this site never registered.
     stranger = Authenticator()
-    stranger.creds[secrets.token_bytes(16)] = (ec.generate_private_key(ec.SECP256R1()), handle)
+    stranger.creds[secrets.token_bytes(16)] = (
+        ec.generate_private_key(ec.SECP256R1()),
+        handle,
+        auth.settings.webauthn_rp_id,
+    )
     assert (await sign_in(browser, stranger)).status_code == 400
     assert (await browser.get("/")).status_code == 303
 
@@ -245,6 +253,56 @@ async def test_assertion_for_another_origin_is_refused(browser: httpx.AsyncClien
     device.origin = "https://phish.example"
     resp = await sign_in(browser, device)
     assert resp.status_code == 400 and "origin" in resp.json()["error"]
+
+
+def move_rp_id(monkeypatch: pytest.MonkeyPatch, rp_id: str, legacy: tuple[str, ...]) -> None:
+    """What changing WEBAUTHN_RP_ID (and WEBAUTHN_LEGACY_RP_IDS) in .env and redeploying does."""
+    moved = replace(auth.settings, webauthn_rp_id=rp_id, webauthn_legacy_rp_ids=legacy)
+    for module in (auth, login, account):
+        monkeypatch.setattr(module, "settings", moved)
+
+
+async def test_passkeys_from_before_an_rp_id_move_still_sign_in(
+    browser: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old, new = auth.settings.webauthn_rp_id, "triptych." + auth.settings.webauthn_rp_id
+    device = Authenticator()
+    await sign_up(browser, device)
+    await browser.post("/logout")
+    move_rp_id(monkeypatch, new, legacy=(old,))
+
+    # The login page offers the older passkey's RP ID, since the browser won't offer it otherwise.
+    page = (await browser.get("/login")).text
+    assert "data-legacy" in page and old in page
+    options = (await browser.post("/auth/login/options", json={"legacy": True})).json()
+    assert options["rpId"] == old
+    resp = await browser.post("/auth/login/verify", json=device.get(options))
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"redirect": "/account"}  # where it says to add a new one
+    page = (await browser.get("/account")).text
+    assert "data-legacy-passkeys" in page and "older</span>" in page
+
+    # A passkey added now is for the new RP ID, and signs in the ordinary way.
+    options = (await browser.post("/auth/register/options", json={})).json()
+    assert options["rp"]["id"] == new
+    added = await browser.post(
+        "/auth/register/verify", json={"credential": device.create(options), "name": "New"}
+    )
+    assert added.status_code == 200, added.text
+    keys = await auth.passkeys(await db.user_for_email(ME))
+    assert [(k.name, k.legacy) for k in keys] == [("Laptop", True), ("New", False)]
+    await browser.post("/logout")
+    resp = await sign_in(browser, device)
+    assert resp.status_code == 200 and resp.json() == {"redirect": "/"}
+
+    # Once the old RP ID is dropped, its passkeys are refused, and so is asking for them.
+    move_rp_id(monkeypatch, new, legacy=())
+    await browser.post("/logout")
+    assert "data-legacy" not in (await browser.get("/login")).text
+    assert (await browser.post("/auth/login/options", json={"legacy": True})).status_code == 400
+    options = (await browser.post("/auth/login/options")).json() | {"rpId": old}  # as if asked anyway
+    resp = await browser.post("/auth/login/verify", json=device.get(options))
+    assert resp.status_code == 400 and "another site" in resp.json()["error"]
 
 
 async def test_ceremony_state_must_be_ours_fresh_and_for_this_step(browser: httpx.AsyncClient) -> None:
@@ -265,7 +323,7 @@ async def test_ceremony_state_must_be_ours_fresh_and_for_this_step(browser: http
     with pytest.raises(auth.AuthError, match="expired"):
         await auth.finish_registration(state, assertion, "x")
 
-    assert await auth.finish_login(state, assertion) == await db.user_for_email(ME)
+    assert (await auth.finish_login(state, assertion)).user_id == await db.user_for_email(ME)
 
 
 async def test_invite_for_another_address_of_the_same_user(browser: httpx.AsyncClient) -> None:

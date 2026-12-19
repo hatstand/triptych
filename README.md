@@ -241,7 +241,9 @@ page, and can remove any passkey except their last.
   `PUBLIC_BASE_URL`, which must be exactly what the browser's address bar shows. Ceremonies from
   any other origin fail, so passkeys don't work via a bare IP or another hostname. Set
   `WEBAUTHN_RP_ID` to a parent domain if the UI might move between subdomains, because changing
-  the RP ID later strands every registered passkey. `ts.net` is a public suffix, so it can't be
+  the RP ID later strands every registered passkey, unless you list the old one in
+  `WEBAUTHN_LEGACY_RP_IDS`: its passkeys then still sign in (from a second button on the login
+  page) and their owners are sent to add a new one. `ts.net` is a public suffix, so it can't be
   the RP ID itself. `WEBAUTHN_ORIGINS` (comma-separated) lists extra origins to accept.
 * **Sessions** are random tokens in an HttpOnly, SameSite=Lax cookie, `__Host-session` over
   HTTPS. Only their SHA-256 is stored (`web_session`), so signing out ends them server-side. They

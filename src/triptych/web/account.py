@@ -41,6 +41,7 @@ async def render_account(
             "tabs": account_tabs(),
             "tab": tab,
             "passkeys": await auth.passkeys(me.id),
+            "rp_id": settings.webauthn_rp_id,
             "senders": await senders.addresses(me.id),
             "pending_senders": await senders.pending(me.id),
             "new_sender": new_sender,

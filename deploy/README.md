@@ -373,6 +373,32 @@ locking and breaking changes.
 `tailscale serve` needs no change: `svc:triptych` still points at `127.0.0.1:8000`, now `proxy`,
 so the ts.net `/admin` page's `/static` and Funnel's `/inbound` keep working.
 
+### Moving the passkey RP ID
+
+Production's RP ID has been the apex, `purplehatstands.com`. To bind passkeys to
+`triptych.purplehatstands.com` instead without locking anyone out, set in `/srv/triptych/.env`:
+
+```bash
+WEBAUTHN_RP_ID=triptych.purplehatstands.com
+WEBAUTHN_LEGACY_RP_IDS=purplehatstands.com
+```
+
+and redeploy. (The iOS app can only use passkeys for the domains in its `webcredentials`
+entitlement, which names the apex alone today, so it needs the new name and its AASA file first.)
+New passkeys are made for the new RP ID. A passkey for the old one still signs in,
+from the login page's "Use a passkey for purplehatstands.com" button, and lands on the account
+page, which marks it **older** and asks for a new passkey. Each passkey's RP ID is recorded on
+its next sign-in (`passkey.rp_id`), so you can see who hasn't moved yet:
+
+```bash
+docker compose exec postgres psql -U triptych -c \
+  "SELECT e.email, p.name, p.rp_id, p.last_used_at FROM passkey p
+   JOIN user_email e USING (user_id) WHERE p.rp_id IS DISTINCT FROM 'triptych.purplehatstands.com'"
+```
+
+Once that's empty (or the stragglers have invites), remove `WEBAUTHN_LEGACY_RP_IDS` and redeploy:
+older passkeys then stop working and the second button goes away.
+
 ## Manual deploy / rollback
 
 Run the **Deploy** workflow from the Actions tab, or from a tailnet device that can SSH as

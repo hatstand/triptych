@@ -29,7 +29,14 @@ router = APIRouter()
 async def login_page(request: Request) -> Response:
     if await signed_in(request):
         return RedirectResponse("/", status_code=303)
-    return templates.TemplateResponse(request, "login.html", {"signups": settings.signups != "closed"})
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {
+            "signups": settings.signups != "closed",
+            "legacy_rp_id": next(iter(settings.webauthn_legacy_rp_ids), None),
+        },
+    )
 
 
 @router.get("/waitlist", response_class=HTMLResponse)
@@ -80,6 +87,10 @@ def signed_in_response(redirect: str, session_token: str | None = None) -> Respo
     return resp
 
 
+class LoginStart(BaseModel):
+    legacy: bool = False  # ask the browser for a passkey made under the RP ID we moved from
+
+
 class RegisterStart(BaseModel):
     signup: bool = False  # create the account a verified signup (its cookie) asked for
 
@@ -90,14 +101,15 @@ class RegisterFinish(BaseModel):
 
 
 @router.post("/auth/login/options", dependencies=[per_client(ratelimit.LOGIN, "login")])
-async def login_options() -> Response:
-    return options_response(*auth.start_login())
+async def login_options(body: LoginStart | None = None) -> Response:
+    return options_response(*auth.start_login(legacy=body is not None and body.legacy))
 
 
 @router.post("/auth/login/verify", dependencies=[per_client(ratelimit.LOGIN, "login")])
 async def login_verify(request: Request, credential: Annotated[dict[str, Any], Body()]) -> Response:
-    user_id = await auth.finish_login(request.cookies.get(CEREMONY_COOKIE), credential)
-    return signed_in_response("/", await auth.create_session(user_id))
+    who = await auth.finish_login(request.cookies.get(CEREMONY_COOKIE), credential)
+    # An older passkey: straight to the passkeys tab, which explains adding one for the new RP ID.
+    return signed_in_response("/account" if who.legacy else "/", await auth.create_session(who.user_id))
 
 
 @router.post("/auth/register/options", dependencies=[per_client(ratelimit.REGISTER, "register")])
