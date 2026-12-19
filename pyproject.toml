@@ -64,6 +64,10 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "C4", "PERF", "PIE", "RET", "P
 # Trip names span months with an en dash ("November–December 2026").
 allowed-confusables = ["–"]
 
+[tool.ruff.lint.per-file-ignores]
+# A git hook that passes paths to and from git as strings throughout (normpath, relpath, realpath).
+"scripts/hooks/snapshot-gate.py" = ["PTH"]
+
 [tool.ty.environment]
 python-version = "3.14"
 

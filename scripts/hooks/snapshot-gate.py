@@ -16,10 +16,10 @@ import re
 import shlex
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import List, Optional, Sequence, Tuple
 
-RELEVANT_PATHS: Tuple[str, ...] = (
+RELEVANT_PATHS: tuple[str, ...] = (
     "ios/TriptychApp",
     "ios/TriptychCore",
     "ios/TriptychShareExtension",
@@ -74,14 +74,13 @@ def run_git(repo_dir: str, args: Sequence[str], *, text: bool = True) -> subproc
     return subprocess.run(
         ["git", *args],
         cwd=repo_dir,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         text=text,
         check=False,
     )
 
 
-def resolve_repo_paths(start_dir: str) -> Optional[Tuple[str, str]]:
+def resolve_repo_paths(start_dir: str) -> tuple[str, str] | None:
     """Return (repo_root, git_dir) for `start_dir`, or None if not inside a git repo."""
     if not start_dir or not os.path.isdir(start_dir):
         return None
@@ -155,7 +154,7 @@ def compute_index_fingerprint(repo_root: str) -> str:
     if res.returncode != 0:
         raise RuntimeError(f"git ls-files -s failed: {res.stderr.decode(errors='replace').strip()}")
 
-    entries: List[Tuple[str, str]] = []
+    entries: list[tuple[str, str]] = []
     for raw in res.stdout.split(b"\0"):
         if not raw:
             continue
@@ -187,7 +186,7 @@ def print_fingerprint(start_dir: str) -> int:
     return 0
 
 
-def write_stamp(start_dir: str, expected_fp: Optional[str] = None) -> int:
+def write_stamp(start_dir: str, expected_fp: str | None = None) -> int:
     resolved = resolve_repo_paths(start_dir)
     if not resolved:
         return 0
@@ -205,7 +204,7 @@ def write_stamp(start_dir: str, expected_fp: Optional[str] = None) -> int:
     return 0
 
 
-def split_shell_segments(cmd: str, _depth: int = 0) -> List[List[str]]:
+def split_shell_segments(cmd: str, _depth: int = 0) -> list[list[str]]:
     """Split a shell command string into token lists per pipeline/chain/newline segment.
 
     Recursively expands `sh/bash/zsh -c "..."` and `eval "..."` so wrapped commands
@@ -221,15 +220,15 @@ def split_shell_segments(cmd: str, _depth: int = 0) -> List[List[str]]:
         lex.whitespace_split = True
         tokens = list(lex)
     except ValueError:
-        segments: List[List[str]] = []
+        segments: list[list[str]] = []
         for part in re.split(r"&&|\|\||[;|\n]", cmd):
             toks = part.strip().split()
             if toks:
                 segments.append(toks)
         return segments
 
-    raw_segments: List[List[str]] = []
-    current: List[str] = []
+    raw_segments: list[list[str]] = []
+    current: list[str] = []
     separators = {"&&", "||", ";", "|", "&", "\n", "(", ")", "{", "}"}
     for tok in tokens:
         if tok in separators or (tok and all(c in ";|&\n()" for c in tok)):
@@ -241,7 +240,7 @@ def split_shell_segments(cmd: str, _depth: int = 0) -> List[List[str]]:
     if current:
         raw_segments.append(current)
 
-    expanded: List[List[str]] = []
+    expanded: list[list[str]] = []
     for seg in raw_segments:
         expanded.append(seg)
         _, rest = strip_wrappers(seg)
@@ -262,14 +261,14 @@ def split_shell_segments(cmd: str, _depth: int = 0) -> List[List[str]]:
     return expanded
 
 
-def strip_wrappers(tokens: List[str]) -> Tuple[List[str], List[str]]:
+def strip_wrappers(tokens: list[str]) -> tuple[list[str], list[str]]:
     """Strip leading VAR=VAL assignments, `env`, and shell prefix wrappers."""
     wrapper_opts_with_arg = {
         "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
         "sudo": {"-u", "-g", "-C", "-h", "-p", "-r", "-t", "-U"},
         "time": {"-f", "-o"},
     }
-    env_assigns: List[str] = []
+    env_assigns: list[str] = []
     i = 0
     while i < len(tokens):
         tok = tokens[i]
@@ -293,7 +292,7 @@ def strip_wrappers(tokens: List[str]) -> Tuple[List[str], List[str]]:
     return env_assigns, tokens[i:]
 
 
-def parse_git_command(tokens: List[str]) -> Optional[Tuple[Optional[str], str, List[str]]]:
+def parse_git_command(tokens: list[str]) -> tuple[str | None, str, list[str]] | None:
     """If `tokens` invokes git, return (minus_C_dir, subcommand, subcommand_args)."""
     if not tokens:
         return None
@@ -301,7 +300,7 @@ def parse_git_command(tokens: List[str]) -> Optional[Tuple[Optional[str], str, L
     if exe != "git":
         return None
 
-    git_c_dir: Optional[str] = None
+    git_c_dir: str | None = None
     i = 1
     while i < len(tokens):
         tok = tokens[i]
@@ -325,7 +324,7 @@ def parse_git_command(tokens: List[str]) -> Optional[Tuple[Optional[str], str, L
     return None
 
 
-def path_is_relevant(pathspec: str, current_dir: str, repo_root: Optional[str]) -> bool:
+def path_is_relevant(pathspec: str, current_dir: str, repo_root: str | None) -> bool:
     if not pathspec or pathspec in (".", "./"):
         return True
     # Fail-safe on globs or git magic pathspecs like `:(top)ios/TriptychApp` or `:/ios/TriptychApp`.
@@ -335,7 +334,11 @@ def path_is_relevant(pathspec: str, current_dir: str, repo_root: Optional[str]) 
     if repo_root:
         if os.path.isabs(pathspec):
             parent, base = os.path.split(os.path.normpath(pathspec))
-            abs_p = os.path.normpath(os.path.join(os.path.realpath(parent), base)) if base else os.path.realpath(parent)
+            abs_p = (
+                os.path.normpath(os.path.join(os.path.realpath(parent), base))
+                if base
+                else os.path.realpath(parent)
+            )
         else:
             abs_p = os.path.normpath(os.path.join(os.path.realpath(current_dir), pathspec))
         try:
@@ -350,16 +353,14 @@ def path_is_relevant(pathspec: str, current_dir: str, repo_root: Optional[str]) 
     for target in RELEVANT_PATHS:
         if (
             rel == target
-            or rel.startswith(target + os.sep)
-            or rel.startswith(target + "/")
-            or target.startswith(rel + os.sep)
-            or target.startswith(rel + "/")
+            or rel.startswith((target + os.sep, target + "/"))
+            or target.startswith((rel + os.sep, rel + "/"))
         ):
             return True
     return False
 
 
-def git_add_may_stage_relevant(args: List[str], current_dir: str, repo_root: Optional[str]) -> bool:
+def git_add_may_stage_relevant(args: list[str], current_dir: str, repo_root: str | None) -> bool:
     """Return True if a `git add` invocation could stage files in RELEVANT_PATHS."""
     saw_path = False
     after_dd = False
@@ -379,7 +380,7 @@ def git_add_may_stage_relevant(args: List[str], current_dir: str, repo_root: Opt
     return not saw_path
 
 
-def commit_stages_working_tree(args: List[str]) -> bool:
+def commit_stages_working_tree(args: list[str]) -> bool:
     """Return True if `git commit` args include -a/--all or explicit pathspecs."""
     i = 0
     after_dd = False
@@ -427,7 +428,7 @@ def emit(decision: str, reason: str = "") -> int:
     return 0
 
 
-def check_stamp_tampering(segments: List[List[str]]) -> Optional[str]:
+def check_stamp_tampering(segments: list[list[str]]) -> str | None:
     """Block direct shell writes to snapshot-pass-stamp or direct --write-stamp calls."""
     readonly_cmds = {"cat", "ls", "head", "tail", "stat", "test", "[", "git", "rg", "grep", "echo", "printf"}
     for seg in segments:
@@ -436,7 +437,10 @@ def check_stamp_tampering(segments: List[List[str]]) -> Optional[str]:
             continue
         exe = os.path.basename(rest[0])
         if "--write-stamp" in rest and exe not in readonly_cmds:
-            return "Do not invoke '--write-stamp' directly. Run './ios/scripts/snapshot-tests.sh' to verify snapshots."
+            return (
+                "Do not invoke '--write-stamp' directly. "
+                "Run './ios/scripts/snapshot-tests.sh' to verify snapshots."
+            )
         if any(STAMP_FILENAME in tok for tok in seg):
             has_redirect = any(">" in tok for tok in seg)
             if has_redirect or exe not in readonly_cmds:
@@ -447,7 +451,7 @@ def check_stamp_tampering(segments: List[List[str]]) -> Optional[str]:
     return None
 
 
-def check_record_mode(segments: List[List[str]]) -> Optional[str]:
+def check_record_mode(segments: list[list[str]]) -> str | None:
     for seg in segments:
         env_assigns, rest = strip_wrappers(seg)
         # Check inline env assignments: TEST_RUNNER_SNAPSHOT_RECORD=1 ...
@@ -480,7 +484,7 @@ def check_record_mode(segments: List[List[str]]) -> Optional[str]:
     return None
 
 
-def changed_relevant_files_index(repo_root: str) -> Tuple[List[str], List[str]]:
+def changed_relevant_files_index(repo_root: str) -> tuple[list[str], list[str]]:
     res = run_git(repo_root, ["diff", "--cached", "--name-only", "-z", "--", *RELEVANT_PATHS], text=False)
     if res.returncode != 0:
         raise RuntimeError(f"git diff --cached failed: {res.stderr.decode(errors='replace').strip()}")
@@ -489,11 +493,11 @@ def changed_relevant_files_index(repo_root: str) -> Tuple[List[str], List[str]]:
     return files, goldens
 
 
-def changed_relevant_files_worktree(repo_root: str) -> Tuple[List[str], List[str]]:
+def changed_relevant_files_worktree(repo_root: str) -> tuple[list[str], list[str]]:
     res = run_git(repo_root, ["status", "--porcelain", "-z", "--", *RELEVANT_PATHS], text=False)
     if res.returncode != 0:
         raise RuntimeError(f"git status failed: {res.stderr.decode(errors='replace').strip()}")
-    files: List[str] = []
+    files: list[str] = []
     entries = res.stdout.split(b"\0")
     i = 0
     while i < len(entries):
@@ -511,7 +515,7 @@ def changed_relevant_files_worktree(repo_root: str) -> Tuple[List[str], List[str
     return files, goldens
 
 
-def evaluate_command(cmd: str, initial_cwd: str) -> Tuple[str, str]:
+def evaluate_command(cmd: str, initial_cwd: str) -> tuple[str, str]:
     if not cmd.strip():
         return "allow", ""
 
@@ -546,7 +550,9 @@ def evaluate_command(cmd: str, initial_cwd: str) -> Tuple[str, str]:
                 dir_unknown = True
             else:
                 target = os.path.expanduser(raw_target)
-                candidate = target if os.path.isabs(target) else os.path.normpath(os.path.join(current_dir, target))
+                candidate = (
+                    target if os.path.isabs(target) else os.path.normpath(os.path.join(current_dir, target))
+                )
                 if os.path.isdir(candidate):
                     current_dir = candidate
                     dir_unknown = False
@@ -566,7 +572,9 @@ def evaluate_command(cmd: str, initial_cwd: str) -> Tuple[str, str]:
                 target_unknown = True
             else:
                 candidate = (
-                    git_c_dir if os.path.isabs(git_c_dir) else os.path.normpath(os.path.join(current_dir, git_c_dir))
+                    git_c_dir
+                    if os.path.isabs(git_c_dir)
+                    else os.path.normpath(os.path.join(current_dir, git_c_dir))
                 )
                 if os.path.isdir(candidate):
                     target_dir = candidate
@@ -579,7 +587,9 @@ def evaluate_command(cmd: str, initial_cwd: str) -> Tuple[str, str]:
             if not resolved_add:
                 resolved_add = resolve_repo_paths(initial_cwd)
             add_root = resolved_add[0] if resolved_add else None
-            if git_add_may_stage_relevant(subargs, target_dir if not target_unknown else initial_cwd, add_root):
+            if git_add_may_stage_relevant(
+                subargs, target_dir if not target_unknown else initial_cwd, add_root
+            ):
                 preceding_relevant_add = True
             continue
 
@@ -594,7 +604,8 @@ def evaluate_command(cmd: str, initial_cwd: str) -> Tuple[str, str]:
                 if target_unknown:
                     return (
                         "force_ask",
-                        "Snapshot gate could not resolve the target directory for 'git commit'; please review before running.",
+                        "Snapshot gate could not resolve the target directory for 'git commit'; "
+                        "please review before running.",
                     )
                 continue
         repo_root, git_dir = resolved
@@ -633,15 +644,19 @@ def evaluate_command(cmd: str, initial_cwd: str) -> Tuple[str, str]:
                 if wt_fp == recorded_fp:
                     return (
                         "deny",
-                        "Your working tree passed snapshot tests, but the staged index differs from the working tree "
-                        "(partial staging or unstaged app edits). Stage all tested app changes before committing, "
-                        "or re-run './ios/scripts/snapshot-tests.sh --result-dir .build/snapshot-results' on the exact tree you intend to commit.",
+                        "Your working tree passed snapshot tests, but the staged index differs from the "
+                        "working tree (partial staging or unstaged app edits). Stage all tested app changes "
+                        "before committing, or re-run "
+                        "'./ios/scripts/snapshot-tests.sh --result-dir .build/snapshot-results' "
+                        "on the exact tree you intend to commit.",
                     )
             return (
                 "deny",
                 "Snapshot tests have not passed for the current app/snapshot changes. "
-                "Run './ios/scripts/snapshot-tests.sh --result-dir .build/snapshot-results' before committing. "
-                "If any snapshot test fails with a diff, stop and report the failure and diff artifacts to the user "
+                "Run './ios/scripts/snapshot-tests.sh --result-dir .build/snapshot-results' "
+                "before committing. "
+                "If any snapshot test fails with a diff, stop and report the failure and diff artifacts "
+                "to the user "
                 "for inspection — do not run '--record' without asking.",
             )
 
@@ -651,7 +666,8 @@ def evaluate_command(cmd: str, initial_cwd: str) -> Tuple[str, str]:
                 preview += f" (+{len(goldens) - 5} more)"
             return (
                 "force_ask",
-                f"This commit updates golden snapshot PNGs ({preview}). Confirm you have inspected the visual diff.",
+                f"This commit updates golden snapshot PNGs ({preview}). "
+                "Confirm you have inspected the visual diff.",
             )
 
     return "allow", ""
@@ -665,7 +681,7 @@ def main(argv: Sequence[str]) -> int:
 
     if len(argv) >= 2 and argv[1] == "--write-stamp":
         target = os.getcwd()
-        expected: Optional[str] = None
+        expected: str | None = None
         i = 2
         while i < len(argv):
             if argv[i] == "--expected" and i + 1 < len(argv):
@@ -696,7 +712,9 @@ def main(argv: Sequence[str]) -> int:
     except Exception as exc:
         sys.stderr.write(f"snapshot-gate error: {exc}\n")
         if ("git" in cmd and "commit" in cmd) or "--record" in cmd:
-            return emit("force_ask", f"Snapshot gate hit an internal error ({exc}); please review before running.")
+            return emit(
+                "force_ask", f"Snapshot gate hit an internal error ({exc}); please review before running."
+            )
         return emit("allow")
 
 
