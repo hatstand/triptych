@@ -19,6 +19,8 @@ jobs:
   snapshot:
     name: Snapshots (${{ matrix.platform }})
     runs-on: xcode-27
+    # A run takes ~16 minutes; a hung simulator otherwise holds the runner for the 6-hour default.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
