@@ -21,6 +21,7 @@ import json
 import secrets
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
@@ -67,6 +68,8 @@ class Passkey(BaseModel):
     backed_up: bool
     created_at: datetime
     last_used_at: datetime | None
+    # Made under an RP ID we're moving away from (settings.webauthn_legacy_rp_ids).
+    legacy: bool = False
 
 
 def _hash(token: str) -> bytes:
@@ -206,14 +209,29 @@ async def end_session(token: str) -> None:
 async def passkeys(user_id: str) -> list[Passkey]:
     async with db.connection() as conn:
         cur = await conn.execute(
-            """SELECT credential_id, name, backed_up, created_at, last_used_at FROM passkey
+            """SELECT credential_id, name, backed_up, created_at, last_used_at, rp_id FROM passkey
                WHERE user_id = %s ORDER BY created_at""",
             (user_id,),
         )
         return [
-            Passkey(id=bytes_to_base64url(cid), name=name, backed_up=b, created_at=c, last_used_at=u)
-            for cid, name, b, c, u in await cur.fetchall()
+            Passkey(
+                id=bytes_to_base64url(cid),
+                name=name,
+                backed_up=b,
+                created_at=c,
+                last_used_at=u,
+                legacy=is_legacy(rp_id),
+            )
+            for cid, name, b, c, u, rp_id in await cur.fetchall()
         ]
+
+
+def is_legacy(rp_id: str | None) -> bool:
+    """Whether a passkey's recorded RP ID is one we're moving away from. Unrecorded (NULL) ones
+    predate the column, so they're legacy exactly when a move is under way."""
+    if rp_id is None:
+        return bool(settings.webauthn_legacy_rp_ids)
+    return rp_id != settings.webauthn_rp_id
 
 
 async def delete_passkey(user_id: str, passkey_id: str) -> None:
@@ -277,9 +295,12 @@ async def start_registration(user_id: str, email: str, signup_token: str | None 
     must be whoever is signed in; with one, it's the account the signup creates or (invited) recovers."""
     async with db.connection() as conn:
         cur = await conn.execute(
-            "SELECT credential_id, transports FROM passkey WHERE user_id = %s", (user_id,)
+            "SELECT credential_id, transports, rp_id FROM passkey WHERE user_id = %s", (user_id,)
         )
-        existing = await cur.fetchall()
+        # Only passkeys for this RP ID: an older one is no reason to refuse making its replacement.
+        existing = [
+            (cid, transports) for cid, transports, rp_id in await cur.fetchall() if not is_legacy(rp_id)
+        ]
     options = webauthn.generate_registration_options(
         rp_id=settings.webauthn_rp_id,
         rp_name=RP_NAME,
@@ -340,19 +361,40 @@ async def finish_registration(
                 raise AuthError(str(e)) from e
         await conn.execute(
             """INSERT INTO passkey
-                   (credential_id, user_id, public_key, sign_count, transports, backed_up, name)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)
+                   (credential_id, user_id, public_key, sign_count, transports, backed_up, name, rp_id)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                ON CONFLICT (credential_id) DO NOTHING""",
             (v.credential_id, c.user_id, v.credential_public_key, v.sign_count, transports,
-             v.credential_backed_up, name.strip()[:60] or "Passkey"),
+             v.credential_backed_up, name.strip()[:60] or "Passkey", settings.webauthn_rp_id),
         )  # fmt: skip
     return c.user_id
 
 
-def start_login() -> tuple[str, str]:
-    """Discoverable-credential sign-in: the browser offers whichever passkeys it has for us."""
-    options = webauthn.generate_authentication_options(rp_id=settings.webauthn_rp_id, user_verification=UV)
+def start_login(*, legacy: bool = False) -> tuple[str, str]:
+    """Discoverable-credential sign-in: the browser offers whichever passkeys it has for us. A
+    browser only offers passkeys made for the RP ID it's asked about, so `legacy` asks about the one
+    we moved from (the first of settings.webauthn_legacy_rp_ids) instead."""
+    if legacy and not settings.webauthn_legacy_rp_ids:
+        raise AuthError("There are no older passkeys to sign in with.")
+    rp_id = settings.webauthn_legacy_rp_ids[0] if legacy else settings.webauthn_rp_id
+    options = webauthn.generate_authentication_options(rp_id=rp_id, user_verification=UV)
     return _ceremony("login", options.challenge), webauthn.options_to_json(options)
+
+
+def signed_rp_id(parsed: structs.AuthenticationCredential) -> str:
+    """Which accepted RP ID the authenticator signed for (authenticator data opens with its
+    SHA-256). Verification then checks that hash, the origin and the signature as usual."""
+    rp_hash = parsed.response.authenticator_data[:32]
+    for rp_id in settings.webauthn_rp_ids:
+        if hashlib.sha256(rp_id.encode()).digest() == rp_hash:
+            return rp_id
+    raise AuthError("That passkey was made for another site.")
+
+
+@dataclass(frozen=True, slots=True)
+class SignedIn:
+    user_id: str
+    legacy: bool  # with a passkey from the RP ID we're moving away from: time to add a new one
 
 
 async def finish_login(
@@ -360,7 +402,7 @@ async def finish_login(
     credential: dict[str, Any],
     *,
     extra_origins: tuple[str, ...] = (),
-) -> str:
+) -> SignedIn:
     """Verifies the assertion and returns who signed in."""
     c = unseal(state, "login")
     expected_origin = list(dict.fromkeys((*settings.allowed_origins, *extra_origins)))
@@ -368,6 +410,7 @@ async def finish_login(
         parsed = parse_authentication_credential_json(credential)
     except WebAuthnException as e:
         raise AuthError("That passkey response was malformed.") from e
+    rp_id = signed_rp_id(parsed)
     async with db.connection() as conn, conn.transaction():
         cur = await conn.execute(
             """SELECT user_id::text, public_key, sign_count FROM passkey
@@ -384,7 +427,7 @@ async def finish_login(
             v = webauthn.verify_authentication_response(
                 credential=parsed,
                 expected_challenge=webauthn.base64url_to_bytes(c.challenge),
-                expected_rp_id=settings.webauthn_rp_id,
+                expected_rp_id=rp_id,
                 expected_origin=expected_origin,
                 credential_public_key=public_key,
                 credential_current_sign_count=sign_count,
@@ -393,8 +436,8 @@ async def finish_login(
         except WebAuthnException as e:
             raise AuthError(f"Sign-in failed ({e}).") from e
         await conn.execute(
-            """UPDATE passkey SET sign_count = %s, backed_up = %s, last_used_at = now()
+            """UPDATE passkey SET sign_count = %s, backed_up = %s, last_used_at = now(), rp_id = %s
                WHERE credential_id = %s""",
-            (v.new_sign_count, v.credential_backed_up, parsed.raw_id),
+            (v.new_sign_count, v.credential_backed_up, rp_id, parsed.raw_id),
         )
-    return user_id
+    return SignedIn(user_id, legacy=rp_id != settings.webauthn_rp_id)

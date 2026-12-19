@@ -4,6 +4,11 @@
   <h1>Sign in</h1>
   <p class="muted">Use the passkey you saved for Triptych on this device, your phone, or a security key.</p>
   <button type="button" data-passkey="login">Sign in with a passkey</button>
+  {% if legacy_rp_id %}
+  <p class="muted small">Passkey not offered? If you made it before Triptych moved, it's saved for
+    {{ legacy_rp_id }}.</p>
+  <button type="button" class="button secondary" data-passkey="login" data-legacy>Use a passkey for {{ legacy_rp_id }}</button>
+  {% endif %}
   <p class="error" data-passkey-error hidden></p>
   {% if signups %}
   <p class="muted small">No account yet? <a href="/signup">Create one</a>.</p>

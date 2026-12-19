@@ -76,7 +76,7 @@ def _eval_sharing_available() -> bool:
 
 
 def _native_extra_origins() -> tuple[str, ...]:
-    return (f"https://{settings.webauthn_rp_id}",)
+    return tuple(f"https://{rp_id}" for rp_id in settings.webauthn_rp_ids)
 
 
 def _idempotency_key(request: Request) -> str | None:
@@ -169,6 +169,10 @@ class SyncPayload(BaseModel):
     invites: list[sharing.Invite]
     inbox: list[InboxItem]
     notifications: list[Notification]
+
+
+class LoginOptionsBody(BaseModel):
+    legacy: bool = False  # a passkey made under the RP ID we moved from (WEBAUTHN_LEGACY_RP_IDS)
 
 
 class LoginVerifyBody(BaseModel):
@@ -364,20 +368,20 @@ async def _load_trip_envelope(me: auth.Me, access: TripAccess) -> TripEnvelope:
 
 
 @router.post("/auth/login/options", dependencies=[per_client(ratelimit.LOGIN, "login")])
-async def api_login_options() -> dict[str, Any]:
-    state, options_json = auth.start_login()
+async def api_login_options(body: LoginOptionsBody | None = None) -> dict[str, Any]:
+    state, options_json = auth.start_login(legacy=body is not None and body.legacy)
     return {"ceremony_state": state, "options": json.loads(options_json)}
 
 
 @router.post("/auth/login/verify", dependencies=[per_client(ratelimit.LOGIN, "login")])
 async def api_login_verify(body: LoginVerifyBody) -> dict[str, Any]:
-    user_id = await auth.finish_login(
+    who = await auth.finish_login(
         body.ceremony_state,
         body.credential,
         extra_origins=_native_extra_origins(),
     )
-    token, expires_at = await auth.create_api_session(user_id)
-    me = await auth.user_info(user_id)
+    token, expires_at = await auth.create_api_session(who.user_id)
+    me = await auth.user_info(who.user_id)
     if me is None:
         raise auth.AuthError("Account not found.")
     return {

@@ -166,7 +166,8 @@ CREATE TABLE public.passkey (
     backed_up boolean NOT NULL,
     name text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    last_used_at timestamp with time zone
+    last_used_at timestamp with time zone,
+    rp_id text
 );
 
 
@@ -985,4 +986,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261028120000'),
     ('20261028130000'),
     ('20261028140000'),
-    ('20261028150000');
+    ('20261028150000'),
+    ('20261219140000');

@@ -15,10 +15,15 @@
     {% if tab == "passkeys" %}
     <h2>Passkeys</h2>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    {% if passkeys|selectattr("legacy")|list %}
+    <p class="notice" data-legacy-passkeys>Triptych has moved to {{ rp_id }}. Passkeys marked
+      <span class="badge">older</span> were made before the move and will stop working, so add a
+      new passkey below, then remove the older ones.</p>
+    {% endif %}
     {% for p in passkeys %}
     <div class="row passkey">
       <div>
-        <div>{{ p.name }}{% if p.backed_up %} <span class="badge">synced</span>{% endif %}</div>
+        <div>{{ p.name }}{% if p.backed_up %} <span class="badge">synced</span>{% endif %}{% if p.legacy %} <span class="badge">older</span>{% endif %}</div>
         <div class="muted small">Added {{ p.created_at.strftime('%d %b %Y') }}
           · {% if p.last_used_at %}last used {{ p.last_used_at.strftime('%d %b %Y') }}{% else %}never used{% endif %}</div>
       </div>

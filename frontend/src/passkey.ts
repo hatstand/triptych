@@ -1,7 +1,8 @@
 // Passkey ceremonies: fetch options from the server, hand them to the browser's WebAuthn API, and
 // post the result back. Buttons opt in with data-passkey="login" or data-passkey="register" (plus
-// data-invite when registering from an invite link, or data-signup when creating the account a
-// verified signup asked for); errors go to the page's [data-passkey-error]. Clicks are handled on
+// data-invite when registering from an invite link, data-signup when creating the account a
+// verified signup asked for, or data-legacy when signing in with a passkey made for the RP ID
+// Triptych moved from); errors go to the page's [data-passkey-error]. Clicks are handled on
 // the document, so a button swapped in later (the signup page's, over SSE) works too.
 
 interface Redirect {
@@ -19,8 +20,9 @@ async function postJSON<T>(url: string, body: unknown = {}): Promise<T> {
   return data as T;
 }
 
-async function login(): Promise<Redirect> {
-  const options = await postJSON<PublicKeyCredentialRequestOptionsJSON>("/auth/login/options");
+async function login(button: HTMLButtonElement): Promise<Redirect> {
+  const legacy = button.dataset.legacy !== undefined;
+  const options = await postJSON<PublicKeyCredentialRequestOptionsJSON>("/auth/login/options", { legacy });
   const credential = (await navigator.credentials.get({
     publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
   })) as PublicKeyCredential;
@@ -71,7 +73,7 @@ document.addEventListener("click", async (event) => {
   }
   button.disabled = true;
   try {
-    const { redirect } = await (button.dataset.passkey === "login" ? login() : register(button));
+    const { redirect } = await (button.dataset.passkey === "login" ? login(button) : register(button));
     window.location.assign(redirect);
   } catch (e) {
     // NotAllowedError: the user cancelled or the prompt timed out. Nothing to explain.

@@ -51,6 +51,10 @@ class Settings:
     # later strands every registered passkey, so set WEBAUTHN_RP_ID to the parent domain up front
     # if the UI might move between subdomains (ts.net itself is a public suffix, so never that).
     webauthn_rp_id: str
+    # RP IDs passkeys were made under before a move to webauthn_rp_id. Those passkeys still sign in
+    # (through the login page's "older passkey" button) so their owners can add one for the new RP
+    # ID; new passkeys are only ever made for webauthn_rp_id. Drop it once nobody uses them.
+    webauthn_legacy_rp_ids: tuple[str, ...]
     # Origins the UI is served from (scheme://host[:port], exactly as in the address bar). Passkey
     # ceremonies and state-changing requests from any other origin are refused.
     allowed_origins: tuple[str, ...]
@@ -62,6 +66,11 @@ class Settings:
     # Apple App IDs (<TeamID>.<BundleID>) served at /.well-known/apple-app-site-association for
     # self-hosted deployments where WEBAUTHN_RP_ID matches the UI host.
     apple_app_ids: tuple[str, ...] = ()
+
+    @property
+    def webauthn_rp_ids(self) -> tuple[str, ...]:
+        """Every RP ID a passkey may sign in with: the current one first."""
+        return (self.webauthn_rp_id, *(r for r in self.webauthn_legacy_rp_ids if r != self.webauthn_rp_id))
 
     @property
     def secure_cookies(self) -> bool:
@@ -109,6 +118,9 @@ def load() -> Settings:
         # Where users forward bookings (shown on the account page; routed by the Email Worker).
         inbound_address=env("INBOUND_ADDRESS", "plans@triptych.purplehatstands.com"),
         webauthn_rp_id=env("WEBAUTHN_RP_ID") or urlsplit(public_base_url).hostname or "localhost",
+        webauthn_legacy_rp_ids=tuple(
+            r.strip() for r in env("WEBAUTHN_LEGACY_RP_IDS", "").split(",") if r.strip()
+        ),
         allowed_origins=allowed_origins,
         admin_origins=origins(env("ADMIN_ORIGINS", "")) or allowed_origins,
         signups=signups_setting(env("SIGNUPS", "closed")),
