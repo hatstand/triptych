@@ -61,6 +61,7 @@ ADMIN_LOGIN = "admin@example.com"
 BATCH = "dry-run-1"  # the reprocess batch the admin page opens
 VIEWPORT: ViewportSize = {"width": 1280, "height": 800}
 SHORT: ViewportSize = {"width": 1280, "height": 700}  # a laptop with browser chrome; home's sidebar unpins
+PHONE: ViewportSize = {"width": 390, "height": 844}  # an iPhone in portrait
 
 
 def load_schema(url: str) -> None:
@@ -433,6 +434,13 @@ async def capture(
     await page.screenshot(path=out / scheme / "07-home-short-top.png", animations="disabled")
     await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     await page.screenshot(path=out / scheme / "08-home-short-bottom.png", animations="disabled")
+    await page.close()
+    # The trip page on a phone, where the header's buttons wrap below the title and dates.
+    page = await user.new_page()
+    await page.set_viewport_size(PHONE)
+    await page.goto(f"{WEB}/trips/{trip_id}", wait_until="load")
+    await page.evaluate("document.fonts.ready")
+    await page.screenshot(path=out / scheme / "21-trip-phone.png", animations="disabled")
     await page.close()
     # A reservation's edit dialog, open over the trip page.
     page = await user.new_page()

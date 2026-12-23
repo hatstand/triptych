@@ -459,6 +459,18 @@ button.danger {
 .trip-header {
   margin: 8px 0 18px;
   align-items: flex-end;
+  flex-wrap: wrap;
+}
+/* The title and dates take the width; on a phone the buttons wrap onto their own row below them. */
+.trip-header > :first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.trip-header .actions {
+  flex-wrap: wrap;
+}
+.trip-header .actions .button {
+  white-space: nowrap;
 }
 .actions {
   display: flex;
